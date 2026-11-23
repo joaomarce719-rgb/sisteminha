@@ -1,6 +1,9 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
 
+/* O app só tem tema claro: dark: vale apenas com a classe .dark, nunca pelo tema do sistema operacional. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-ocean-50: #e6f5ff;
   --color-ocean-100: #b3e0ff;
