@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from src.database import get_db
 from src.services.escopo import org_do_usuario, viveiro_da_organizacao
@@ -15,7 +15,8 @@ from src.models.viveiro import Viveiro
 from src.schemas.financeiro import HistoricoCicloResponse
 from src.schemas.viveiro import ViveiroCreate, ViveiroListResponse, ViveiroResponse, ViveiroUpdate
 from src.services.auth_service import get_current_user, has_role
-from src.services.historico import resumo_do_ciclo
+from src.services.historico import precos_da_organizacao, resumo_do_ciclo
+from src.services.regras_data import hoje_da_fazenda
 
 router = APIRouter(prefix="/api/v1/viveiros", tags=["Viveiros"])
 
@@ -96,14 +97,24 @@ def historico_do_viveiro(
     _user=Depends(has_role([RoleUsuario.GESTOR, RoleUsuario.CAMPO, RoleUsuario.VIGIA])),
 ):
     """Ciclos do viveiro, do mais recente ao mais antigo, com o resumo de cada um (valores em reais só ao GESTOR)."""
-    viveiro_da_organizacao(db, viveiro_id, _user)
+    viveiro = viveiro_da_organizacao(db, viveiro_id, _user)
+    # coleções carregadas de uma vez só nesta consulta (o modelo segue lazy): sem isso, cada ciclo
+    # disparava uma consulta por coleção, lento no banco remoto
     ciclos = db.scalars(
         select(CicloProdutivo)
         .where(CicloProdutivo.viveiro_id == viveiro_id)
+        .options(
+            selectinload(CicloProdutivo.vendas),
+            selectinload(CicloProdutivo.custos_operacionais),
+            selectinload(CicloProdutivo.manejos_alimentares),
+            selectinload(CicloProdutivo.biometrias),
+            selectinload(CicloProdutivo.etapas_preparo),
+        )
         .order_by(CicloProdutivo.data_povoamento.desc(), CicloProdutivo.created_at.desc())
     ).all()
     mostrar_valores = _user.papel == RoleUsuario.GESTOR
-    return [resumo_do_ciclo(db, ciclo, mostrar_valores) for ciclo in ciclos]
+    precos = precos_da_organizacao(db, viveiro.organizacao_id, hoje_da_fazenda())
+    return [resumo_do_ciclo(db, ciclo, mostrar_valores, precos) for ciclo in ciclos]
 
 
 @router.put("/{viveiro_id}", response_model=ViveiroResponse)

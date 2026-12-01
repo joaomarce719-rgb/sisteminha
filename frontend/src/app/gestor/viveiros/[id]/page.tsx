@@ -58,6 +58,7 @@ import { AbaInsumosCiclo } from "@/components/insumos/aba-insumos-ciclo";
 import { fmtData, fmtMoney, fmtQtd } from "@/components/insumos/lista-usos-insumo";
 import { VendasCiclo, useVendasCiclo } from "@/components/viveiro/vendas-ciclo";
 import { HistoricoViveiro } from "@/components/viveiro/historico-viveiro";
+import { ModeloCiclo } from "@/components/viveiro/modelo-ciclo";
 import { PlanejarCicloDialog, PreparoCiclo } from "@/components/viveiro/preparo-ciclo";
 import { hojeLocal } from "@/components/ui/data-lancamento";
 import { toast } from "@/components/ui/toast";
@@ -879,6 +880,10 @@ export default function ViveiroDetalhePage() {
                 <Receipt className="w-4 h-4 mr-2" />
                 Vendas
               </TabsTrigger>
+              <TabsTrigger value="modelo">
+                <TrendingUp className="w-4 h-4 mr-2" />
+                Modelo
+              </TabsTrigger>
               <TabsTrigger value="historico">
                 <History className="w-4 h-4 mr-2" />
                 Histórico
@@ -1203,7 +1208,14 @@ export default function ViveiroDetalhePage() {
               <VendasCiclo cicloId={cicloAtivo.id} onAlterado={loadData} />
             </TabsContent>
 
-            {/* ABA 6: HISTÓRICO */}
+            {/* ABA 6: MODELO (crescimento, ΔV × dia, risco fuzzy) */}
+            <TabsContent value="modelo">
+              {activeTab === "modelo" && (
+                <ModeloCiclo cicloId={cicloAtivo.id} ativo={cicloAtivo.status === "ATIVO"} />
+              )}
+            </TabsContent>
+
+            {/* ABA 7: HISTÓRICO */}
             <TabsContent value="historico">
               <HistoricoViveiro viveiroId={viveiroId} />
             </TabsContent>

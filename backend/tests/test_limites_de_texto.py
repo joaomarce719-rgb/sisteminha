@@ -24,6 +24,7 @@ ALVOS = {
     "CompraCreate": ["CompraInsumo"],
     "UsoInsumoCreate": ["ConsumoInsumo"],
     "VendaCreate": ["VendaCiclo"],
+    "RiscoFuzzyRequest": ["AvaliacaoFuzzy"],
     "PrecoCreate": ["TabelaPrecoMercado"],
     "PrecoUpdate": ["TabelaPrecoMercado"],
     "FazendaAdminCreate": ["Propriedade"],

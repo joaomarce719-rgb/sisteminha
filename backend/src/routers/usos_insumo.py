@@ -1,5 +1,6 @@
 """SAD Carcinicultura — Rotas de uso de insumo no ciclo: cada uso gera um custo pelo preço médio."""
 
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -39,7 +40,8 @@ def _validar_status(ciclo: CicloProdutivo, user: Usuario, fase: FaseCusto | None
 
 
 def _validar_lancamento(
-    db: Session, ciclo: CicloProdutivo, payload: UsoInsumoCreate, user: Usuario, insumo_atual: UUID | None = None
+    db: Session, ciclo: CicloProdutivo, payload: UsoInsumoCreate, user: Usuario, insumo_atual: UUID | None = None,
+    data_atual: date | None = None,
 ) -> Insumo:
     _validar_status(ciclo, user, payload.fase)
     insumo = insumo_da_organizacao(db, payload.insumo_id, user)
@@ -49,7 +51,8 @@ def _validar_lancamento(
         raise HTTPException(status_code=403, detail="Somente o gestor corrige o preço do uso.")
     if payload.etapa_id is not None:
         etapa_do_ciclo(db, ciclo.id, payload.etapa_id)
-    exigir_retroativo_para_data_passada(payload.data_uso, payload.retroativo, "A data do uso")
+    if payload.data_uso != data_atual:  # na correção, manter a data não pede a marca de retroativo de novo
+        exigir_retroativo_para_data_passada(payload.data_uso, payload.retroativo, "A data do uso")
     validar_data_no_ciclo(ciclo, payload.data_uso, "A data do uso", payload.fase)
     return insumo
 
@@ -127,7 +130,7 @@ def atualizar_uso(
 ):
     """Corrige um uso (reenvia os campos); o insumo antigo e o novo são reprocessados."""
     uso = _uso_do_ciclo(db, ciclo_id, uso_id)
-    _validar_lancamento(db, obter_ciclo(db, ciclo_id), payload, _user, insumo_atual=uso.insumo_id)
+    _validar_lancamento(db, obter_ciclo(db, ciclo_id), payload, _user, insumo_atual=uso.insumo_id, data_atual=uso.data_uso)
     antes = snapshot(uso)
     insumo_anterior = uso.insumo_id
     for campo, valor in _colunas(payload).items():

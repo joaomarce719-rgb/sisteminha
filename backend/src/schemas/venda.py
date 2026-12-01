@@ -12,17 +12,18 @@ TipoVenda = Literal["DESBASTE", "DESPESCA_FINAL"]
 class VendaCreate(BaseModel):
     """Também serve de corpo do PUT: a edição reenvia a venda inteira.
 
-    `preco_kg` omitido usa o preço sugerido pela tabela de preços da organização.
+    O usuário informa o valor total recebido e os kg vendidos; o preço médio do kg é calculado.
     """
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    # extra proibido: um cliente antigo que ainda envia preco_kg recebe 422 em vez de ter o preço ignorado
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     data_venda: date
     tipo: TipoVenda
     # mínimos = escala da coluna (abaixo dele o valor gravado vira 0); máximos = dígitos inteiros das colunas
     biomassa_kg: float = Field(..., ge=0.01, le=9_999_999_999)
     peso_medio_g: float = Field(..., ge=0.01, le=999_999)
-    preco_kg: float | None = Field(None, ge=0, le=99_999_999)
+    valor_total_rs: float = Field(..., ge=0, le=9_999_999_999.99)
     comprador: str | None = Field(None, max_length=120)
     observacao: str | None = Field(None, max_length=500)
     retroativo: bool = False

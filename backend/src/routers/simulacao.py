@@ -25,6 +25,8 @@ from src.schemas.simulacao import (
     SimulacaoResponse,
 )
 from src.services.alimentacao import pontos_alimentares
+from src.services.modelo_ciclo import calibracao_atualizada
+from src.services.modelos_biologicos import FONTE_AJUSTADO, weight_von_bertalanffy
 from src.services.auth_service import has_role
 from src.services.regras_data import hoje_da_fazenda
 from src.services.precos import regra_da_organizacao, tabela_vigente
@@ -50,6 +52,7 @@ router = APIRouter(
 
 
 DIAS_VARREDURA = 30
+_CARREGAR = object()  # calibração ainda não consultada: _executar_simulacao busca a atual
 
 AVISO_APOIO_DECISAO = (
     "Resultado de apoio à decisão: não substitui a avaliação técnica do gestor (RN-012)."
@@ -63,6 +66,7 @@ def _executar_simulacao(
     db: Session,
     custo_diario_customizado: float | None = None,
     persistir: bool = True,
+    calibracao=_CARREGAR,
 ) -> SimulacaoResponse:
     """Lógica central de simulação reutilizada para múltiplos horizontes.
 
@@ -93,6 +97,16 @@ def _executar_simulacao(
         dias_entre = (b2.data_medicao - b1.data_medicao).days
         if dias_entre > 0:
             ganho_diario = calcular_ganho_diario(b1.peso_medio_g, b2.peso_medio_g, dias_entre)
+
+    # Com calibração ajustada e ainda atual, o ganho no horizonte vem da curva de von Bertalanffy
+    if calibracao is _CARREGAR:
+        calibracao = calibracao_atualizada(db, ciclo)
+    ganho_pela_curva = calibracao is not None and calibracao.growth.fonte == FONTE_AJUSTADO
+    if ganho_pela_curva:
+        ganho_diario = (
+            weight_von_bertalanffy(dias_cultivo + dias_horizonte, calibracao.growth)
+            - weight_von_bertalanffy(dias_cultivo, calibracao.growth)
+        ) / dias_horizonte
 
     # Sobrevivência estimada (mortos contados, consumo × tabela e fuzzy)
     taxa_sobrev = sobrevivencia_vigente(ciclo.manejos_alimentares)
@@ -179,7 +193,11 @@ def _executar_simulacao(
                 f"Custo diário estimado pela média dos custos lançados: R$ {custo_diario_total:,.2f} "
                 f"em {max(dias_cultivo, 1)} dias de cultivo."
             )
-    if len(biometrias) < 2:
+    if ganho_pela_curva:
+        premissas.append(
+            f"Ganho de peso pela curva de von Bertalanffy calibrada ({ganho_diario:.2f} g/dia no horizonte)."
+        )
+    elif len(biometrias) < 2:
         premissas.append("Apenas uma biometria: ganho de peso projetado é zero.")
 
     # Executar simulação
@@ -270,9 +288,12 @@ def comparativo_despesca(
 ):
     """Compara os horizontes de 7, 10 e 15 dias (consulta: não grava no histórico)."""
     # shortcut: refaz a consulta ao banco por dia (30x), aceitável p/ um ciclo; cachear se pesar
+    ciclo = db.get(CicloProdutivo, ciclo_id)
+    calibracao = calibracao_atualizada(db, ciclo) if ciclo else None  # uma consulta, não 30
     por_dia = {
         d: _executar_simulacao(
-            ciclo_id, d, None, db, custo_diario_customizado=custo_diario_rs, persistir=False
+            ciclo_id, d, None, db, custo_diario_customizado=custo_diario_rs, persistir=False,
+            calibracao=calibracao,
         )
         for d in range(1, DIAS_VARREDURA + 1)
     }

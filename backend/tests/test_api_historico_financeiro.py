@@ -34,7 +34,7 @@ def _custo(client, gestor, ciclo_id, valor, categoria="RACAO", fase="CULTIVO"):
 def _vender(client, gestor, ciclo_id, data, tipo, biomassa, peso, preco):
     return _ok(client.post(f"/api/v1/ciclos/{ciclo_id}/vendas",
                            json={"data_venda": data, "tipo": tipo, "biomassa_kg": biomassa, "peso_medio_g": peso,
-                                 "preco_kg": preco, "retroativo": data != HOJE}, headers=gestor))
+                                 "valor_total_rs": biomassa * preco, "retroativo": data != HOJE}, headers=gestor))
 
 
 def _insumo(client, gestor):

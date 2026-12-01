@@ -7,7 +7,7 @@ from datetime import date, datetime, timezone
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from src.models.ciclo_produtivo import CicloProdutivo
@@ -106,13 +106,15 @@ def _texto_da_quantidade(quantidade: float) -> str:
 
 def reprocessar_insumo(
     db: Session, insumo_id: UUID, usuario: Usuario | None = None, uso_alterado: UUID | None = None
-) -> None:
+) -> set[UUID]:
     """Reaplica compras e usos do insumo e acerta preço aplicado e custo gerado de cada uso.
 
     Uso pendente (sem compra até a data e sem preço corrigido) fica sem custo. Quando o custo de
     um uso de ciclo FINALIZADO muda, o uso recebe `recalculado_em` e a mudança vai para a auditoria;
     o uso que o próprio gestor acabou de lançar ou editar (`uso_alterado`) não conta como recálculo.
+    Devolve os ciclos FINALIZADO cujo custo mudou (o lucro "definitivo" deles mudou junto).
     """
+    recalculados: set[UUID] = set()
     insumo = db.get(Insumo, insumo_id)
     resultados = {r.uso_id: r for r in aplicar_preco_medio(eventos_do_insumo(db, insumo_id))[0]}
     usos = db.scalars(select(ConsumoInsumo).where(ConsumoInsumo.insumo_id == insumo_id)).all()
@@ -146,8 +148,23 @@ def reprocessar_insumo(
 
         if valor != valor_anterior and uso.id != uso_alterado and uso.ciclo_id in finalizados:
             uso.recalculado_em = datetime.now(timezone.utc)
+            recalculados.add(uso.ciclo_id)
             registrar_auditoria(
                 db, "RECALCULAR_USO_INSUMO", "ConsumoInsumo", uso.id, usuario,
                 dados_anteriores={"valor_rs": valor_anterior}, dados_novos={"valor_rs": valor},
             )
     db.flush()
+    return recalculados
+
+
+def ciclos_encerrados_afetados(db: Session, insumo_id: UUID, a_partir_de: date) -> int:
+    """Ciclos FINALIZADO com uso do insumo a partir da data: os que uma compra mudada ali pode recalcular."""
+    return db.scalar(
+        select(func.count(func.distinct(ConsumoInsumo.ciclo_id)))
+        .join(CicloProdutivo, ConsumoInsumo.ciclo_id == CicloProdutivo.id)
+        .where(
+            ConsumoInsumo.insumo_id == insumo_id,
+            ConsumoInsumo.data_uso >= a_partir_de,
+            CicloProdutivo.status == StatusCiclo.FINALIZADO,
+        )
+    ) or 0

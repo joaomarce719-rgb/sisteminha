@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from src.config import get_settings
 from src.database import init_db, verificar_enums_do_banco
+from src.services.regras_data import hoje_da_fazenda
 
 # Importar modelos para que o metadata os registre
 import src.models  # noqa: F401
@@ -27,6 +28,7 @@ from src.routers import (
     etapas_preparo,
     insumos,
     manejos,
+    modelo_ciclo,
     organizacoes,
     precos,
     propriedades,
@@ -92,11 +94,18 @@ app.include_router(vendas.router)
 app.include_router(precos.router)
 app.include_router(simulacao.router)
 app.include_router(simulacao.global_router)
+app.include_router(modelo_ciclo.router)
 app.include_router(rondas.router)
 app.include_router(alertas.router)
 app.include_router(tabelas_alimentares.router)
 app.include_router(auditoria.router)
 app.include_router(admin.router)
+
+
+@app.get("/api/v1/config/hoje", tags=["Health"])
+def hoje_na_fazenda():
+    """Data de hoje e fuso da fazenda: o frontend usa o fuso para o "hoje" dos formulários bater com a API."""
+    return {"data": hoje_da_fazenda(), "fuso": settings.fazenda_fuso_horario}
 
 
 @app.get("/", tags=["Health"])

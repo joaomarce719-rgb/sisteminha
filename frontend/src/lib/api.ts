@@ -24,6 +24,10 @@ import type {
   RecomendacaoAlimentar,
   RondaNoturna,
   SimulacaoComparativa,
+  CurvaCrescimento,
+  Otimizacao,
+  ParametrosModelo,
+  RiscoFuzzy,
   SimulacaoResponse,
   StatusAlerta,
   TabelaAlimentar,
@@ -400,7 +404,14 @@ export const insumosApi = {
         body: JSON.stringify(data),
       }),
     excluir: (insumoId: string, compraId: string) =>
-      apiFetch<void>(`/insumos/${insumoId}/compras/${compraId}`, { method: "DELETE" }),
+      apiFetch<{ ciclos_encerrados_recalculados: number }>(`/insumos/${insumoId}/compras/${compraId}`, {
+        method: "DELETE",
+      }),
+    // Ciclos encerrados que podem ter o custo recalculado ao mudar ou excluir a compra
+    impacto: (insumoId: string, compraId: string, aPartirDe?: string) =>
+      apiFetch<{ ciclos_encerrados: number }>(
+        `/insumos/${insumoId}/compras/${compraId}/impacto${aPartirDe ? `?a_partir_de=${aPartirDe}` : ""}`
+      ),
   },
 };
 
@@ -457,6 +468,21 @@ export const simulacaoApi = {
     apiFetch<SimulacaoComparativa>(
       `/ciclos/${cicloId}/simular-despesca/comparativo${custoDiario ? `?custo_diario_rs=${custoDiario}` : ""}`
     ),
+};
+
+// ── Configuração da fazenda ───────────────────────────
+export const configApi = {
+  hoje: () => apiFetch<{ data: string; fuso: string }>("/config/hoje"),
+};
+
+// ── Modelos do ciclo (crescimento, otimização ΔV × dia, risco fuzzy) ──
+export const modeloCicloApi = {
+  calibrar: (cicloId: string) =>
+    apiFetch<ParametrosModelo>(`/ciclos/${cicloId}/calibrar`, { method: "POST" }),
+  curva: (cicloId: string) => apiFetch<CurvaCrescimento>(`/ciclos/${cicloId}/curva-crescimento`),
+  otimizar: (cicloId: string, horizonteDias = 60) =>
+    apiFetch<Otimizacao>(`/ciclos/${cicloId}/otimizar?horizonte_dias=${horizonteDias}`, { method: "POST" }),
+  riscoFuzzy: (cicloId: string) => apiFetch<RiscoFuzzy>(`/ciclos/${cicloId}/risco-fuzzy`, { method: "POST" }),
 };
 
 // ── Rondas ──────────────────────────────────────────────

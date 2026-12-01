@@ -24,7 +24,7 @@ def _biometria(client, gestor, ciclo_id, peso=20.0, data="2026-09-01"):
 def _vender(client, gestor, ciclo_id, tipo="DESPESCA_FINAL", data=DATA_FINAL, biomassa=1000, preco=25):
     r = client.post(f"/api/v1/ciclos/{ciclo_id}/vendas",
                     json={"data_venda": data, "tipo": tipo, "biomassa_kg": biomassa, "peso_medio_g": 20,
-                          "preco_kg": preco, "retroativo": data != HOJE}, headers=gestor)
+                          "valor_total_rs": biomassa * preco, "retroativo": data != HOJE}, headers=gestor)
     assert r.status_code == 201, r.text
     return r.json()
 

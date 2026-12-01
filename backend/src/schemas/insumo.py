@@ -80,3 +80,15 @@ class CompraResponse(BaseModel):
     observacao: str | None
     retroativo: bool
     created_at: datetime
+    # na correção: ciclos encerrados cujo lucro "definitivo" foi recalculado por ela
+    ciclos_encerrados_recalculados: int = 0
+
+
+class ImpactoCompraResponse(BaseModel):
+    """Ciclos encerrados que podem ter o custo recalculado ao mudar ou excluir a compra."""
+
+    ciclos_encerrados: int
+
+
+class ExclusaoCompraResponse(BaseModel):
+    ciclos_encerrados_recalculados: int
