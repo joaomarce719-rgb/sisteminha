@@ -315,17 +315,14 @@ def encerrar_ciclo(
                 tipo="DESPESCA_FINAL",
                 biomassa_kg=payload.biomassa_colhida_kg,
                 peso_medio_g=peso_final_g,
-                preco_kg=payload.receita_real_rs / payload.biomassa_colhida_kg,
+                valor_total_rs=payload.receita_real_rs,
                 retroativo=data_venda_nova < hoje,
             )
         except ValidationError:
             raise HTTPException(
                 status_code=422, detail="Biomassa, receita e peso médio resultam em valores fora dos limites da venda."
             )
-        colunas = colunas_da_venda(db, ciclo, nova)
-        # a receita informada vale mais que o preço por kg arredondado a centavos
-        colunas["valor_total_rs"] = round(payload.receita_real_rs, 2)
-        venda = VendaCiclo(ciclo_id=ciclo.id, **colunas)
+        venda = VendaCiclo(ciclo_id=ciclo.id, **colunas_da_venda(db, ciclo, nova))
         db.add(venda)
 
     dados_ant = {

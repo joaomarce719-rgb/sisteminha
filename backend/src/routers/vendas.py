@@ -99,20 +99,11 @@ def corrigir_venda(
     db: Session = Depends(get_db),
     _user: Usuario = Depends(require_gestor),
 ):
-    """Corrige uma venda (reenvia os campos); animais e valor total são recalculados.
-
-    Com biomassa e preço iguais aos gravados, o valor total fica: a venda do encerramento guarda a
-    receita informada, que biomassa × preço arredondado a centavos não reproduz.
-    """
+    """Corrige uma venda (reenvia os campos); preço médio do kg e animais são recalculados."""
     venda = _venda_do_ciclo(db, ciclo_id, venda_id)
     ciclo = obter_ciclo(db, ciclo_id)
     _validar_status(ciclo, payload.tipo, venda.tipo)
-    if payload.preco_kg is None and round(payload.peso_medio_g, 2) == float(venda.peso_medio_g):
-        # sem preço e com o mesmo peso, vale o preço gravado: a tabela de hoje não reprecifica a venda
-        payload = payload.model_copy(update={"preco_kg": float(venda.preco_kg)})
     colunas = colunas_da_venda(db, ciclo, payload)
-    if colunas["biomassa_kg"] == float(venda.biomassa_kg) and colunas["preco_kg"] == float(venda.preco_kg):
-        colunas["valor_total_rs"] = venda.valor_total_rs
     antes = snapshot(venda)
     for campo, valor in colunas.items():
         setattr(venda, campo, valor)

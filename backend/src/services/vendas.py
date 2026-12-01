@@ -14,9 +14,9 @@ from src.services.precos import regra_da_organizacao, tabela_vigente
 from src.services.regras_ciclo import validar_data_no_ciclo
 from src.services.regras_data import exigir_retroativo_para_data_passada, hoje_da_fazenda
 
-# limites das colunas: Integer (32 bits) e Numeric(12,2)
+# limites das colunas: Integer (32 bits) e Numeric(10,2) do preço por kg
 _MAX_ANIMAIS = 2_147_483_647
-_MAX_VALOR_RS = 9_999_999_999.99
+_MAX_PRECO_KG = 99_999_999.99
 
 
 def sincronizar_totais_do_ciclo(db: Session, ciclo: CicloProdutivo) -> None:
@@ -42,22 +42,19 @@ def preco_da_tabela(db: Session, ciclo: CicloProdutivo, peso_medio_g: float) -> 
 
 
 def colunas_da_venda(db: Session, ciclo: CicloProdutivo, payload: VendaCreate) -> dict:
-    """Valida datas, resolve o preço e deriva animais e valor total (arredondados como as colunas)."""
+    """Valida datas e deriva o preço médio do kg (valor total ÷ kg) e os animais vendidos.
+
+    O valor total é o informado pelo usuário; a tabela de preços não entra no cálculo da venda.
+    """
     exigir_retroativo_para_data_passada(payload.data_venda, payload.retroativo, "A data da venda")
     validar_data_no_ciclo(ciclo, payload.data_venda, "A data da venda")
     biomassa = round(payload.biomassa_kg, 2)
     peso = round(payload.peso_medio_g, 2)
-    preco = payload.preco_kg if payload.preco_kg is not None else preco_da_tabela(db, ciclo, peso)
-    if preco is None:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Sem preço na tabela de preços para {peso:g} g: informe o preço por kg.",
-        )
-    preco = round(preco, 2)
+    valor = round(payload.valor_total_rs, 2)
+    preco = round(valor / biomassa, 2)
     animais = round(biomassa * 1000 / peso)
-    valor = round(biomassa * preco, 2)
-    if animais > _MAX_ANIMAIS or valor > _MAX_VALOR_RS:
-        raise HTTPException(status_code=422, detail="Biomassa, peso médio e preço resultam em valores grandes demais.")
+    if animais > _MAX_ANIMAIS or preco > _MAX_PRECO_KG:
+        raise HTTPException(status_code=422, detail="Biomassa, peso médio e valor resultam em valores grandes demais.")
     return {
         **payload.model_dump(),
         "biomassa_kg": biomassa,

@@ -63,7 +63,7 @@ def test_compra_uso_e_venda_do_dia_da_fazenda_sem_retroativo(client, gestor, cic
     venda = client.post(
         f"/api/v1/ciclos/{ciclo['id']}/vendas",
         json={"data_venda": HOJE_FAZENDA.isoformat(), "tipo": "DESBASTE", "biomassa_kg": 200,
-              "peso_medio_g": 20, "preco_kg": 20},
+              "peso_medio_g": 20, "valor_total_rs": 4000},
         headers=gestor,
     )
     assert venda.status_code == 201, venda.text

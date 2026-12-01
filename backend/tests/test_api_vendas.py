@@ -13,7 +13,7 @@ AMANHA = (date.today() + timedelta(days=1)).isoformat()
 
 
 def _vender(client, headers, ciclo_id, **extra):
-    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 200, "peso_medio_g": 20, "preco_kg": 20, **extra}
+    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 200, "peso_medio_g": 20, "valor_total_rs": 4000, **extra}
     return client.post(f"/api/v1/ciclos/{ciclo_id}/vendas", json=corpo, headers=headers)
 
 
@@ -81,31 +81,31 @@ def test_varias_despescas_finais_e_desbastes_no_mesmo_ciclo(client, gestor, cicl
     assert len(client.get(f"/api/v1/ciclos/{ciclo['id']}/vendas", headers=gestor).json()) == 4
 
 
-def test_preco_omitido_usa_a_tabela_de_precos(client, gestor, ciclo):
-    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 100, "peso_medio_g": 10.5}
-    r = client.post(f"/api/v1/ciclos/{ciclo['id']}/vendas", json=corpo, headers=gestor)
-    assert r.status_code == 201, r.text
+def test_preco_medio_e_o_valor_total_dividido_pelos_kg(client, gestor, ciclo):
+    venda = _criar(client, gestor, ciclo["id"], biomassa_kg=100, valor_total_rs=2_150)
+    assert venda["preco_kg"] == 21.5 and venda["valor_total_rs"] == 2_150.0
+    # o preço médio é arredondado a centavos; o valor informado fica como está
+    venda = _criar(client, gestor, ciclo["id"], biomassa_kg=3, valor_total_rs=100)
+    assert venda["preco_kg"] == 33.33 and venda["valor_total_rs"] == 100.0
+
+
+def test_valor_total_e_obrigatorio(client, gestor, ciclo):
+    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 100, "peso_medio_g": 20}
+    assert client.post(f"/api/v1/ciclos/{ciclo['id']}/vendas", json=corpo, headers=gestor).status_code == 422
+
+
+def test_tabela_de_precos_so_sugere(client, gestor, ciclo):
+    url = f"/api/v1/ciclos/{ciclo['id']}/vendas/preco-sugerido"
     # 10,5 g arredonda para 10 g (regra da organização), faixa de 10 a 12 g: R$ 21,00/kg
-    assert r.json()["preco_kg"] == 21.0 and r.json()["valor_total_rs"] == 2_100.0
-
-    sugerido = client.get(f"/api/v1/ciclos/{ciclo['id']}/vendas/preco-sugerido", params={"peso_medio_g": 10.5},
-                          headers=gestor)
-    assert sugerido.status_code == 200 and sugerido.json() == {"preco_kg": 21.0}
-
-
-def test_sem_preco_na_tabela_e_sem_preco_da_422(client, gestor, ciclo):
-    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 100, "peso_medio_g": 4}
-    r = client.post(f"/api/v1/ciclos/{ciclo['id']}/vendas", json=corpo, headers=gestor)
-    assert r.status_code == 422 and "preço" in r.json()["detail"]
-    sugerido = client.get(f"/api/v1/ciclos/{ciclo['id']}/vendas/preco-sugerido", params={"peso_medio_g": 4},
-                          headers=gestor)
-    assert sugerido.status_code == 200 and sugerido.json() == {"preco_kg": None}
-    # informando o preço, a venda é aceita mesmo sem faixa na tabela
-    assert _vender(client, gestor, ciclo["id"], peso_medio_g=4, preco_kg=15).status_code == 201
+    assert client.get(url, params={"peso_medio_g": 10.5}, headers=gestor).json() == {"preco_kg": 21.0}
+    assert client.get(url, params={"peso_medio_g": 4}, headers=gestor).json() == {"preco_kg": None}
+    # sem faixa na tabela a venda é aceita: o valor vem do usuário
+    venda = _criar(client, gestor, ciclo["id"], peso_medio_g=4, biomassa_kg=100, valor_total_rs=1_500)
+    assert venda["preco_kg"] == 15.0
 
 
-def test_preco_zero_e_aceito_e_nao_cai_na_tabela(client, gestor, ciclo):
-    venda = _criar(client, gestor, ciclo["id"], preco_kg=0)
+def test_valor_zero_e_aceito(client, gestor, ciclo):
+    venda = _criar(client, gestor, ciclo["id"], valor_total_rs=0)
     assert venda["preco_kg"] == 0 and venda["valor_total_rs"] == 0
 
 
@@ -154,7 +154,7 @@ def test_corrigir_e_excluir_venda_em_ciclo_finalizado(client, gestor, ciclo):
     final = _criar(client, gestor, ciclo["id"], tipo="DESPESCA_FINAL")
     _mudar_status(ciclo["id"], "FINALIZADO")
     base = f"/api/v1/ciclos/{ciclo['id']}/vendas"
-    corpo = {"data_venda": HOJE, "biomassa_kg": 100, "peso_medio_g": 20, "preco_kg": 20}
+    corpo = {"data_venda": HOJE, "biomassa_kg": 100, "peso_medio_g": 20, "valor_total_rs": 2000}
 
     assert client.put(f"{base}/{desbaste['id']}", json={**corpo, "tipo": "DESBASTE"}, headers=gestor).status_code == 200
     assert client.put(f"{base}/{final['id']}", json={**corpo, "tipo": "DESBASTE"}, headers=gestor).status_code == 400
@@ -172,12 +172,12 @@ def test_totais_do_ciclo_so_seguem_as_vendas_quando_finalizado(client, gestor, c
 
 
 def test_excluir_venda_de_ciclo_finalizado_ressincroniza_totais(client, gestor, ciclo):
-    primeira = _criar(client, gestor, ciclo["id"], tipo="DESPESCA_FINAL", biomassa_kg=300, preco_kg=20)
+    primeira = _criar(client, gestor, ciclo["id"], tipo="DESPESCA_FINAL", biomassa_kg=300, valor_total_rs=6000)
     _mudar_status(ciclo["id"], "FINALIZADO")
     base = f"/api/v1/ciclos/{ciclo['id']}/vendas"
 
     segunda = client.post(base, json={"data_venda": HOJE, "tipo": "DESPESCA_FINAL", "biomassa_kg": 100,
-                                      "peso_medio_g": 20, "preco_kg": 30}, headers=gestor).json()
+                                      "peso_medio_g": 20, "valor_total_rs": 3000}, headers=gestor).json()
     total = _ciclo_da_api(client, gestor, ciclo["id"])
     assert total["biomassa_colhida_kg"] == 400 and total["receita_real_rs"] == 9_000.0  # 6.000 + 3.000
 
@@ -186,7 +186,7 @@ def test_excluir_venda_de_ciclo_finalizado_ressincroniza_totais(client, gestor, 
     assert resto["biomassa_colhida_kg"] == 100 and resto["receita_real_rs"] == 3_000.0
 
     corrigida = client.put(f"{base}/{segunda['id']}", json={"data_venda": HOJE, "tipo": "DESPESCA_FINAL",
-                                                           "biomassa_kg": 150, "peso_medio_g": 20, "preco_kg": 30},
+                                                           "biomassa_kg": 150, "peso_medio_g": 20, "valor_total_rs": 4500},
                            headers=gestor)
     assert corrigida.status_code == 200, corrigida.text
     final = _ciclo_da_api(client, gestor, ciclo["id"])
@@ -198,7 +198,7 @@ def test_excluir_venda_de_ciclo_finalizado_ressincroniza_totais(client, gestor, 
 def test_campo_nao_acessa_vendas(client, gestor, campo, vigia, ciclo):
     venda = _criar(client, gestor, ciclo["id"])
     base = f"/api/v1/ciclos/{ciclo['id']}/vendas"
-    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 200, "peso_medio_g": 20, "preco_kg": 20}
+    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 200, "peso_medio_g": 20, "valor_total_rs": 4000}
     for headers in (campo, vigia):
         assert client.get(base, headers=headers).status_code == 403
         assert client.post(base, json=corpo, headers=headers).status_code == 403
@@ -210,7 +210,7 @@ def test_campo_nao_acessa_vendas(client, gestor, campo, vigia, ciclo):
 def test_venda_de_outra_organizacao_da_404(client, gestor, gestor_outra_org, ciclo):
     venda = _criar(client, gestor, ciclo["id"])
     base = f"/api/v1/ciclos/{ciclo['id']}/vendas"
-    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 200, "peso_medio_g": 20, "preco_kg": 20}
+    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 200, "peso_medio_g": 20, "valor_total_rs": 4000}
     assert client.get(base, headers=gestor_outra_org).status_code == 404
     assert client.post(base, json=corpo, headers=gestor_outra_org).status_code == 404
     assert client.put(f"{base}/{venda['id']}", json=corpo, headers=gestor_outra_org).status_code == 404
@@ -237,8 +237,8 @@ def test_venda_de_outro_ciclo_da_404(client, gestor, novo_ciclo, ciclo):
     ("peso_medio_g", 0),
     ("peso_medio_g", 0.001),
     ("peso_medio_g", 1_000_000),
-    ("preco_kg", -1),
-    ("preco_kg", 100_000_000),
+    ("valor_total_rs", -1),
+    ("valor_total_rs", 10_000_000_000),
     ("comprador", "C" * 121),
     ("observacao", "O" * 501),
 ])
@@ -247,11 +247,11 @@ def test_entrada_fora_dos_limites_da_coluna_da_422(client, gestor, ciclo, campo,
 
 
 def test_total_ou_animais_acima_da_coluna_da_422(client, gestor, ciclo):
-    # 9.999.999.999 kg × R$ 99.999.999/kg não cabe em Numeric(12,2)
-    valor = _vender(client, gestor, ciclo["id"], biomassa_kg=9_999_999_999, preco_kg=99_999_999)
-    assert valor.status_code == 422
+    # R$ 9.999.999 por 0,01 kg dá R$ 999.999.900/kg, acima do Numeric(10,2) do preço
+    preco = _vender(client, gestor, ciclo["id"], biomassa_kg=0.01, valor_total_rs=9_999_999)
+    assert preco.status_code == 422
     # 100.000 kg ÷ 0,01 g = 10 bilhões de animais, acima do Integer
-    animais = _vender(client, gestor, ciclo["id"], biomassa_kg=100_000, peso_medio_g=0.01, preco_kg=1)
+    animais = _vender(client, gestor, ciclo["id"], biomassa_kg=100_000, peso_medio_g=0.01, valor_total_rs=1)
     assert animais.status_code == 422
 
 
@@ -261,17 +261,18 @@ def test_corrigir_venda_recalcula_animais_e_valor(client, gestor, ciclo):
     venda = _criar(client, gestor, ciclo["id"])
     url = f"/api/v1/ciclos/{ciclo['id']}/vendas/{venda['id']}"
     r = client.put(url, json={"data_venda": HOJE, "tipo": "DESPESCA_FINAL", "biomassa_kg": 150, "peso_medio_g": 15,
-                              "preco_kg": 28.5, "comprador": "Outro", "retroativo": False}, headers=gestor)
+                              "valor_total_rs": 4275, "comprador": "Outro", "retroativo": False}, headers=gestor)
     assert r.status_code == 200, r.text
     corrigida = r.json()
     assert corrigida["animais_estimados"] == 10_000 and corrigida["valor_total_rs"] == 4_275.0
+    assert corrigida["preco_kg"] == 28.5  # 4.275 ÷ 150 kg
     assert corrigida["tipo"] == "DESPESCA_FINAL" and corrigida["comprador"] == "Outro"
     # a data passada na edição também exige a marca de retroativo
     passado = client.put(url, json={"data_venda": ONTEM, "tipo": "DESBASTE", "biomassa_kg": 150, "peso_medio_g": 15,
-                                    "preco_kg": 28.5}, headers=gestor)
+                                    "valor_total_rs": 4275}, headers=gestor)
     assert passado.status_code == 422
     assert client.put(f"/api/v1/ciclos/{ciclo['id']}/vendas/{ciclo['id']}", json={
-        "data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 1, "peso_medio_g": 1, "preco_kg": 1}, headers=gestor
+        "data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 1, "peso_medio_g": 1, "valor_total_rs": 1}, headers=gestor
     ).status_code == 404
 
 
@@ -295,7 +296,7 @@ def test_vendas_ficam_na_auditoria(client, gestor, ciclo):
     venda = _criar(client, gestor, ciclo["id"], biomassa_kg=200)
     url = f"/api/v1/ciclos/{ciclo['id']}/vendas/{venda['id']}"
     client.put(url, json={"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 120, "peso_medio_g": 20,
-                          "preco_kg": 20}, headers=gestor)
+                          "valor_total_rs": 2400}, headers=gestor)
     client.delete(url, headers=gestor)
 
     logs = _auditoria(client, gestor, venda["id"])
@@ -373,13 +374,13 @@ def test_excluir_a_ultima_despesca_final_do_ciclo_finalizado_da_409(client, gest
     total = _ciclo_da_api(client, gestor, ciclo["id"])
     assert (total["biomassa_colhida_kg"], total["receita_real_rs"]) == (1000.0, 25000.0)
     # mudar o tipo da última despesca final continua bloqueado (desbaste no ciclo finalizado)
-    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 1000, "peso_medio_g": 20, "preco_kg": 25}
+    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 1000, "peso_medio_g": 20, "valor_total_rs": 25000}
     assert client.put(f"{base}/{final['id']}", json=corpo, headers=gestor).status_code == 400
 
 
 def test_excluir_uma_de_duas_despescas_finais_ressincroniza_a_data(client, gestor, ciclo):
     _criar(client, gestor, ciclo["id"], tipo="DESPESCA_FINAL", data_venda="2026-10-01", retroativo=True,
-           biomassa_kg=300, preco_kg=20)
+           biomassa_kg=300, valor_total_rs=6000)
     _encerrar_com_payload(client, gestor, ciclo["id"], 100, 3000, data=HOJE)
     assert _ciclo_da_api(client, gestor, ciclo["id"])["data_despesca_real"] == HOJE
     base = f"/api/v1/ciclos/{ciclo['id']}/vendas"
@@ -396,7 +397,7 @@ def test_mudar_a_data_da_ultima_despesca_final_move_a_data_da_despesca(client, g
     base = f"/api/v1/ciclos/{ciclo['id']}/vendas"
     [final] = client.get(base, headers=gestor).json()
     corpo = {"data_venda": ONTEM, "retroativo": True, "tipo": "DESPESCA_FINAL", "biomassa_kg": 1000,
-             "peso_medio_g": 20, "preco_kg": 25}
+             "peso_medio_g": 20, "valor_total_rs": 25000}
     assert client.put(f"{base}/{final['id']}", json=corpo, headers=gestor).status_code == 200
     assert _ciclo_da_api(client, gestor, ciclo["id"])["data_despesca_real"] == ONTEM
 
@@ -405,25 +406,14 @@ def test_corrigir_so_o_comprador_mantem_a_receita_do_encerramento(client, gestor
     _encerrar_com_payload(client, gestor, ciclo["id"], 8765.4, 123456.78)
     base = f"/api/v1/ciclos/{ciclo['id']}/vendas"
     [final] = client.get(base, headers=gestor).json()
-    assert (final["preco_kg"], final["valor_total_rs"]) == (14.08, 123456.78)  # preço arredondado a centavos
-    corpo = {k: final[k] for k in ("data_venda", "tipo", "biomassa_kg", "peso_medio_g", "preco_kg")}
+    assert (final["preco_kg"], final["valor_total_rs"]) == (14.08, 123456.78)  # preço médio arredondado a centavos
+    corpo = {k: final[k] for k in ("data_venda", "tipo", "biomassa_kg", "peso_medio_g", "valor_total_rs")}
     r = client.put(f"{base}/{final['id']}", json={**corpo, "comprador": "Frigorífico Sul"}, headers=gestor)
     assert r.status_code == 200, r.text
     assert (r.json()["comprador"], r.json()["valor_total_rs"]) == ("Frigorífico Sul", 123456.78)
     assert _ciclo_da_api(client, gestor, ciclo["id"])["receita_real_rs"] == 123456.78
 
-    # mudar o preço recalcula o valor
-    r = client.put(f"{base}/{final['id']}", json={**corpo, "preco_kg": 14.00}, headers=gestor)
-    assert r.json()["valor_total_rs"] == round(8765.4 * 14.00, 2)
-    assert _ciclo_da_api(client, gestor, ciclo["id"])["receita_real_rs"] == round(8765.4 * 14.00, 2)
-
-
-def test_corrigir_sem_preco_mantem_o_preco_gravado(client, gestor, ciclo):
-    _encerrar_com_payload(client, gestor, ciclo["id"], 8765.4, 123456.78)
-    base = f"/api/v1/ciclos/{ciclo['id']}/vendas"
-    [final] = client.get(base, headers=gestor).json()
-    corpo = {k: final[k] for k in ("data_venda", "tipo", "biomassa_kg", "peso_medio_g")}  # sem preco_kg
-    r = client.put(f"{base}/{final['id']}", json={**corpo, "comprador": "Frigorífico Sul"}, headers=gestor)
-    assert r.status_code == 200, r.text
-    assert (r.json()["preco_kg"], r.json()["valor_total_rs"]) == (14.08, 123456.78)  # a tabela de hoje não reprecifica
-    assert _ciclo_da_api(client, gestor, ciclo["id"])["receita_real_rs"] == 123456.78
+    # mudar o valor total recalcula o preço médio e a receita do ciclo
+    r = client.put(f"{base}/{final['id']}", json={**corpo, "valor_total_rs": 122_715.60}, headers=gestor)
+    assert (r.json()["preco_kg"], r.json()["valor_total_rs"]) == (14.0, 122_715.60)
+    assert _ciclo_da_api(client, gestor, ciclo["id"])["receita_real_rs"] == 122_715.60

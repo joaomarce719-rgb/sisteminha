@@ -309,7 +309,7 @@ def test_uso_pode_ligar_a_etapa(client, gestor, planejado, novo_viveiro):
 
 
 def test_venda_em_ciclo_planejado_da_400(client, gestor, planejado):
-    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 100, "peso_medio_g": 20, "preco_kg": 20}
+    corpo = {"data_venda": HOJE, "tipo": "DESBASTE", "biomassa_kg": 100, "peso_medio_g": 20, "valor_total_rs": 2000}
     assert client.post(f"{BASE}/{planejado['id']}/vendas", json=corpo, headers=gestor).status_code == 400
 
 

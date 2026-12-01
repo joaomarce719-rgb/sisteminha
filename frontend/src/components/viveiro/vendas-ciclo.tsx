@@ -69,8 +69,7 @@ function VendaForm({ cicloId, venda, onSalvo, onCancelar }: VendaFormProps) {
   const [retroativo, setRetroativo] = useState(venda ? venda.retroativo || venda.data_venda < hojeLocal() : false);
   const [biomassa, setBiomassa] = useState(venda ? String(venda.biomassa_kg) : "");
   const [peso, setPeso] = useState(venda ? String(venda.peso_medio_g) : "");
-  // null = o preço acompanha a sugestão da tabela; texto (inclusive vazio) = o usuário mexeu no campo
-  const [preco, setPreco] = useState<string | null>(venda ? String(venda.preco_kg) : null);
+  const [valor, setValor] = useState(venda ? String(venda.valor_total_rs) : "");
   const [sugestao, setSugestao] = useState<{ peso: number; preco: number | null } | null>(null);
   const [comprador, setComprador] = useState(venda?.comprador ?? "");
   const [observacao, setObservacao] = useState(venda?.observacao ?? "");
@@ -78,7 +77,7 @@ function VendaForm({ cicloId, venda, onSalvo, onCancelar }: VendaFormProps) {
 
   const pesoNum = parseFloat(peso);
 
-  // Sugere o preço da tabela quando o peso médio muda (com pequena espera enquanto se digita)
+  // Busca o preço da tabela para o peso médio, só como referência (com pequena espera enquanto se digita)
   useEffect(() => {
     if (!(pesoNum >= 0.01 && pesoNum <= 999_999)) return;
     let ativo = true;
@@ -88,7 +87,7 @@ function VendaForm({ cicloId, venda, onSalvo, onCancelar }: VendaFormProps) {
         .then((r) => {
           if (ativo) setSugestao({ peso: pesoNum, preco: r.preco_kg });
         })
-        .catch(() => {}); // sem sugestão o usuário informa o preço
+        .catch(() => {}); // a referência é opcional: o valor vem do usuário
     }, 400);
     return () => {
       ativo = false;
@@ -98,9 +97,9 @@ function VendaForm({ cicloId, venda, onSalvo, onCancelar }: VendaFormProps) {
 
   // A sugestão só vale para o peso que ela consultou
   const sugestaoAtual = sugestao && sugestao.peso === pesoNum ? sugestao : null;
-  const precoTexto = preco ?? (sugestaoAtual?.preco != null ? String(sugestaoAtual.preco) : "");
   const biomassaNum = parseFloat(biomassa);
-  const precoNum = parseFloat(precoTexto);
+  const valorNum = parseFloat(valor);
+  const precoMedio = biomassaNum > 0 && valorNum >= 0 ? valorNum / biomassaNum : null;
 
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,8 +109,7 @@ function VendaForm({ cicloId, venda, onSalvo, onCancelar }: VendaFormProps) {
       tipo,
       biomassa_kg: biomassaNum,
       peso_medio_g: pesoNum,
-      // Vazio: a API usa o preço da tabela para o peso médio
-      preco_kg: precoTexto !== "" ? precoNum : null,
+      valor_total_rs: valorNum, // a API calcula o preço médio do kg (valor ÷ kg)
       comprador: comprador.trim() || null,
       observacao: observacao.trim() || null,
       // A caixa marcada com a data de hoje não é retroativa de fato
@@ -193,36 +191,36 @@ function VendaForm({ cicloId, venda, onSalvo, onCancelar }: VendaFormProps) {
       </div>
 
       <div>
-        <Label htmlFor="venda-preco">Preço por kg (R$)</Label>
+        <Label htmlFor="venda-valor">Valor total da venda (R$) *</Label>
         <Input
-          id="venda-preco"
+          id="venda-valor"
+          required
           type="number"
           inputMode="decimal"
           step="any"
           min="0"
-          max="99999999"
-          value={precoTexto}
-          onChange={(e) => setPreco(e.target.value)}
-          placeholder="Em branco: preço da tabela"
+          max="9999999999.99"
+          value={valor}
+          onChange={(e) => setValor(e.target.value)}
+          placeholder="Ex: 5700.00"
           className="mt-1"
         />
-        <p className="mt-1 text-xs text-slate-500">
-          {sugestaoAtual === null
-            ? "Informe o peso médio para ver o preço sugerido pela tabela de preços."
-            : sugestaoAtual.preco === null
-              ? "Sem faixa na tabela de preços para este peso: informe o preço por kg."
-              : `Sugerido pela tabela de preços: ${fmtMoney(sugestaoAtual.preco)}/kg. Você pode alterar.`}
-        </p>
-        {biomassaNum > 0 && pesoNum > 0 && (
-          <p className="mt-0.5 text-xs text-slate-600 tabular-nums">
-            Sai da população: cerca de <strong>{Math.round((biomassaNum * 1000) / pesoNum).toLocaleString("pt-BR")}</strong>{" "}
-            animais
-            {precoNum >= 0 && (
+        {precoMedio !== null && (
+          <p className="mt-1 text-xs text-slate-600 tabular-nums">
+            Preço médio: <strong>{fmtMoney(precoMedio)}/kg</strong>
+            {pesoNum > 0 && (
               <>
                 {" "}
-                · valor da venda: <strong>{fmtMoney(biomassaNum * precoNum)}</strong>
+                · sai da população: cerca de{" "}
+                <strong>{Math.round((biomassaNum * 1000) / pesoNum).toLocaleString("pt-BR")}</strong> animais
               </>
             )}
+          </p>
+        )}
+        {sugestaoAtual?.preco != null && (
+          <p className="mt-0.5 text-xs text-slate-500">
+            Referência da tabela de preços para {fmtQtd(pesoNum)} g: {fmtMoney(sugestaoAtual.preco)}/kg
+            {biomassaNum > 0 && <> (≈ {fmtMoney(sugestaoAtual.preco * biomassaNum)} no total)</>}.
           </p>
         )}
       </div>
