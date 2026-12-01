@@ -138,13 +138,14 @@ def povoar_ciclo(
     for campo, valor in payload.model_dump().items():
         setattr(ciclo, campo, valor)
     ciclo.status = StatusCiclo.ATIVO
-    db.add(CustoOperacional(
-        ciclo_id=ciclo.id,
-        data_lancamento=payload.data_povoamento,
-        categoria=CategoriaCusto.POS_LARVAS,
-        descricao=f"Aquisição de {payload.quantidade_pos_larvas:,} PLs",
-        valor_rs=payload.custo_aquisicao_pl,
-    ))
+    if payload.custo_aquisicao_pl > 0:  # PL sem custo (doação, teste) não vira lançamento de R$ 0,00
+        db.add(CustoOperacional(
+            ciclo_id=ciclo.id,
+            data_lancamento=payload.data_povoamento,
+            categoria=CategoriaCusto.POS_LARVAS,
+            descricao=f"Aquisição de {payload.quantidade_pos_larvas:,} PLs",
+            valor_rs=payload.custo_aquisicao_pl,
+        ))
     db.flush()
 
     registrar_auditoria(
@@ -303,7 +304,14 @@ def encerrar_ciclo(
             detail="O encerramento exige ao menos uma venda de despesca final: "
             "informe biomassa e receita ou lance a venda antes.",
         )
-    data_despesca = payload.data_despesca_real or max(datas_finais)
+    if payload.data_despesca_real and payload.data_despesca_real != max(datas_finais):
+        # a data da despesca é a da última despesca final: outra data seria trocada em silêncio
+        raise HTTPException(
+            status_code=422,
+            detail=f"A última despesca final lançada é de {max(datas_finais):%d/%m/%Y}: "
+            "corrija a data na venda em vez de informar outra data de despesca.",
+        )
+    data_despesca = max(datas_finais)
     if data_despesca < ciclo.data_povoamento:
         raise HTTPException(status_code=422, detail="A despesca não pode ser anterior ao povoamento.")
 

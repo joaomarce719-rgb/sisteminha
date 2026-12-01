@@ -404,7 +404,14 @@ export const insumosApi = {
         body: JSON.stringify(data),
       }),
     excluir: (insumoId: string, compraId: string) =>
-      apiFetch<void>(`/insumos/${insumoId}/compras/${compraId}`, { method: "DELETE" }),
+      apiFetch<{ ciclos_encerrados_recalculados: number }>(`/insumos/${insumoId}/compras/${compraId}`, {
+        method: "DELETE",
+      }),
+    // Ciclos encerrados que podem ter o custo recalculado ao mudar ou excluir a compra
+    impacto: (insumoId: string, compraId: string, aPartirDe?: string) =>
+      apiFetch<{ ciclos_encerrados: number }>(
+        `/insumos/${insumoId}/compras/${compraId}/impacto${aPartirDe ? `?a_partir_de=${aPartirDe}` : ""}`
+      ),
   },
 };
 
@@ -463,13 +470,11 @@ export const simulacaoApi = {
     ),
 };
 
-// ── Rondas ──────────────────────────────────────────────
-export const rondasApi = {
-  criar: (data: Payload) =>
-    apiFetch<RondaNoturna>("/rondas-noturnas/", { method: "POST", body: JSON.stringify(data) }),
-  listarPorCiclo: (cicloId: string) => apiFetch<RondaNoturna[]>(`/rondas-noturnas/ciclo/${cicloId}`),
-  painelNoturno: () => apiFetch<PainelNoturno[]>("/rondas-noturnas/painel-noturno"),
+// ── Configuração da fazenda ───────────────────────────
+export const configApi = {
+  hoje: () => apiFetch<{ data: string; fuso: string }>("/config/hoje"),
 };
+
 // ── Modelos do ciclo (crescimento, otimização ΔV × dia, risco fuzzy) ──
 export const modeloCicloApi = {
   calibrar: (cicloId: string) =>
@@ -480,6 +485,13 @@ export const modeloCicloApi = {
   riscoFuzzy: (cicloId: string) => apiFetch<RiscoFuzzy>(`/ciclos/${cicloId}/risco-fuzzy`, { method: "POST" }),
 };
 
+// ── Rondas ──────────────────────────────────────────────
+export const rondasApi = {
+  criar: (data: Payload) =>
+    apiFetch<RondaNoturna>("/rondas-noturnas/", { method: "POST", body: JSON.stringify(data) }),
+  listarPorCiclo: (cicloId: string) => apiFetch<RondaNoturna[]>(`/rondas-noturnas/ciclo/${cicloId}`),
+  painelNoturno: () => apiFetch<PainelNoturno[]>("/rondas-noturnas/painel-noturno"),
+};
 
 // ── Alertas (RF-021) ───────────────────────────────────
 export const alertasApi = {

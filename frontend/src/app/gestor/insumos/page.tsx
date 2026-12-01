@@ -21,6 +21,13 @@ const CATEGORIAS_INSUMO = (Object.keys(CATEGORIAS) as CategoriaCusto[]).filter(
 
 
 const insumoVazio = () => ({ nome: "", unidade: "", categoria: "OUTROS" as CategoriaCusto });
+// Mudar uma compra reprocessa o preço médio: ciclos já encerrados podem ter o lucro "definitivo" alterado
+const avisoEncerrados = (n: number, acao: string) =>
+  `${acao} pode recalcular o custo de ${n} ciclo${n > 1 ? "s" : ""} já encerrado${n > 1 ? "s" : ""}, ` +
+  `mudando o lucro realizado mostrado como definitivo. Continuar?`;
+const recalculadosTexto = (n?: number) =>
+  n ? ` · ${n} ciclo${n > 1 ? "s" : ""} encerrado${n > 1 ? "s" : ""} recalculado${n > 1 ? "s" : ""}` : "";
+
 const compraVazia = () => ({ data: hojeLocal(), retroativo: false, quantidade: "", valor: "", fornecedor: "", observacao: "" });
 
 export default function InsumosPage() {
@@ -139,8 +146,14 @@ export default function InsumosPage() {
     };
     try {
       if (compraEditando) {
-        await insumosApi.compras.atualizar(selecionado.id, compraEditando.id, payload);
-        toast.success("Compra atualizada!", `${selecionado.nome}: saldo e preço médio recalculados`);
+        const inicio = payload.data_compra < compraEditando.data_compra ? payload.data_compra : compraEditando.data_compra;
+        const { ciclos_encerrados } = await insumosApi.compras.impacto(selecionado.id, compraEditando.id, inicio);
+        if (ciclos_encerrados > 0 && !window.confirm(avisoEncerrados(ciclos_encerrados, "Corrigir a compra"))) return;
+        const salva = await insumosApi.compras.atualizar(selecionado.id, compraEditando.id, payload);
+        toast.success(
+          "Compra atualizada!",
+          `${selecionado.nome}: saldo e preço médio recalculados${recalculadosTexto(salva.ciclos_encerrados_recalculados)}`
+        );
       } else {
         await insumosApi.compras.criar(selecionado.id, payload);
         toast.success("Compra registrada!", `${fmtQtd(payload.quantidade)} ${selecionado.unidade_uso} de ${selecionado.nome}`);
@@ -157,11 +170,15 @@ export default function InsumosPage() {
   const excluirCompra = async (compra: CompraInsumo) => {
     if (!selecionado) return;
     const resumo = `${fmtData(compra.data_compra)}, ${fmtQtd(compra.quantidade)} ${selecionado.unidade_uso}, ${fmtMoney(compra.valor_total_rs)}`;
-    if (!window.confirm(`Excluir a compra de ${resumo}? O preço médio e os usos já lançados serão recalculados.`)) return;
     setExcluindoId(compra.id);
     try {
-      await insumosApi.compras.excluir(selecionado.id, compra.id);
-      toast.success("Compra excluída", resumo);
+      const { ciclos_encerrados } = await insumosApi.compras.impacto(selecionado.id, compra.id);
+      const aviso = ciclos_encerrados > 0 ? `\n\n${avisoEncerrados(ciclos_encerrados, "Excluir a compra")}` : "";
+      if (!window.confirm(`Excluir a compra de ${resumo}? O preço médio e os usos já lançados serão recalculados.${aviso}`)) {
+        return;
+      }
+      const { ciclos_encerrados_recalculados } = await insumosApi.compras.excluir(selecionado.id, compra.id);
+      toast.success("Compra excluída", `${resumo}${recalculadosTexto(ciclos_encerrados_recalculados)}`);
       recarregar();
     } catch (err) {
       toast.error("Erro ao excluir a compra", mensagemErro(err, "Tente novamente"));

@@ -4,8 +4,9 @@ from datetime import date
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, object_session
+from sqlalchemy.orm.exc import UnmappedInstanceError
 
 from src.models.ciclo_produtivo import CicloProdutivo
 from src.models.enums import FaseCusto, StatusCiclo
@@ -44,15 +45,41 @@ def exigir_povoamento(ciclo: CicloProdutivo) -> None:
         )
 
 
+def _despesca_do_ciclo_anterior(ciclo: CicloProdutivo) -> date | None:
+    """Data da despesca do último ciclo finalizado do mesmo viveiro antes deste; None se não houver."""
+    try:
+        db = object_session(ciclo)
+    except UnmappedInstanceError:  # objeto que não veio do banco (testes unitários): sem ciclo anterior
+        return None
+    if db is None:
+        return None
+    return db.scalar(
+        select(func.max(CicloProdutivo.data_despesca_real)).where(
+            CicloProdutivo.viveiro_id == ciclo.viveiro_id,
+            CicloProdutivo.id != ciclo.id,
+            CicloProdutivo.status == StatusCiclo.FINALIZADO,
+            CicloProdutivo.data_despesca_real <= ciclo.data_povoamento,
+        )
+    )
+
+
 def validar_data_no_ciclo(
     ciclo: CicloProdutivo, data_registro: date, rotulo: str, fase: str = FaseCusto.CULTIVO.value
 ) -> None:
-    """Rejeita datas anteriores ao povoamento (exceto na fase PREPARO) ou no futuro (RNF-008)."""
+    """Rejeita datas anteriores ao povoamento (na fase PREPARO, as do ciclo anterior do viveiro) ou no futuro (RNF-008)."""
     if fase != FaseCusto.PREPARO and data_registro < ciclo.data_povoamento:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"{rotulo} não pode ser anterior ao povoamento ({ciclo.data_povoamento:%d/%m/%Y}).",
         )
+    if fase == FaseCusto.PREPARO:
+        fim_anterior = _despesca_do_ciclo_anterior(ciclo)
+        if fim_anterior is not None and data_registro <= fim_anterior:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"{rotulo} é do ciclo anterior deste viveiro (despesca em {fim_anterior:%d/%m/%Y}): "
+                "o preparo começa depois dela.",
+            )
     if data_registro > hoje_da_fazenda():
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

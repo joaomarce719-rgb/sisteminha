@@ -191,7 +191,7 @@ def test_gestor_edita_e_exclui_compra(client, gestor, insumo):
     assert r.json()["fornecedor"] == "Calcário SA"
     assert _do_insumo(client, gestor, insumo["id"])["preco_medio_rs"] == 4.5
 
-    assert client.delete(f"{base}/{segunda['id']}", headers=gestor).status_code == 204
+    assert client.delete(f"{base}/{segunda['id']}", headers=gestor).json() == {"ciclos_encerrados_recalculados": 0}
     item = _do_insumo(client, gestor, insumo["id"])
     assert (item["saldo"], item["preco_medio_rs"]) == (100, 3.0)
     assert [c["id"] for c in client.get(base, headers=gestor).json()] == [primeira["id"]]

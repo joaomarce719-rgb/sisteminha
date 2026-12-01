@@ -1,5 +1,6 @@
 "use client";
 
+import { carregarFusoDaFazenda } from "@/components/ui/data-lancamento";
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
@@ -22,6 +23,11 @@ export default function VigiaLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (montado && !user) router.push("/login");
   }, [montado, user, router]);
+
+  // "Hoje" dos formulários no fuso da fazenda, o mesmo das regras de data da API
+  useEffect(() => {
+    if (user) carregarFusoDaFazenda();
+  }, [user]);
 
   const handleLogout = () => {
     clearToken();

@@ -4,11 +4,40 @@ import * as React from "react";
 import { AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { configApi } from "@/lib/api";
 
-/** Hoje como "AAAA-MM-DD" no fuso local (toISOString usaria UTC e, à noite no Brasil, já seria amanhã). */
+const CHAVE_FUSO = "sad_fuso_fazenda";
+
+/** Hoje como "AAAA-MM-DD" no fuso da fazenda (o mesmo "hoje" que a API usa nas regras de data).
+ *  Sem o fuso guardado, vale o relógio local (toISOString usaria UTC e, à noite no Brasil, já seria amanhã). */
 export function hojeLocal(): string {
+  try {
+    const fuso = localStorage.getItem(CHAVE_FUSO);
+    if (fuso) {
+      // en-CA formata como AAAA-MM-DD
+      return new Intl.DateTimeFormat("en-CA", { timeZone: fuso, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+        new Date()
+      );
+    }
+  } catch {
+    // sem localStorage (servidor, navegação privada) ou fuso inválido: relógio local
+  }
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Guarda o fuso da fazenda informado pela API; chamado uma vez ao abrir a área de cada papel. */
+export function carregarFusoDaFazenda(): void {
+  configApi
+    .hoje()
+    .then(({ fuso }) => {
+      try {
+        localStorage.setItem(CHAVE_FUSO, fuso);
+      } catch {
+        // sem localStorage: segue no relógio local
+      }
+    })
+    .catch(() => {}); // sem a API, o relógio local serve de reserva
 }
 
 export interface DataLancamentoProps {

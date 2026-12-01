@@ -1,5 +1,6 @@
 "use client";
 
+import { carregarFusoDaFazenda } from "@/components/ui/data-lancamento";
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Shell, LogOut, Utensils, Scale, Package, Sprout } from "lucide-react";
@@ -24,6 +25,11 @@ export default function CampoLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (montado && !user) router.push("/login");
   }, [montado, user, router]);
+
+  // "Hoje" dos formulários no fuso da fazenda, o mesmo das regras de data da API
+  useEffect(() => {
+    if (user) carregarFusoDaFazenda();
+  }, [user]);
 
   const handleLogout = () => {
     clearToken();

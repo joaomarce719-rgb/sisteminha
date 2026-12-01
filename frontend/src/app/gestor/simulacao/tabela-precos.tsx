@@ -11,12 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
+import { hojeLocal } from "@/components/ui/data-lancamento";
 
-// Data local (toISOString usaria UTC e, à noite no Brasil, já seria o dia seguinte)
-function hoje() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+// "Hoje" no fuso da fazenda, o mesmo da API
+const hoje = hojeLocal;
 
 const fmtPeso = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 

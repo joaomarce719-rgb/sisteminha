@@ -27,10 +27,13 @@ class SituacaoAtual:
     preco_kg: float | None
 
 
-def situacao_atual(db: Session, ciclo: CicloProdutivo, hoje: date) -> SituacaoAtual:
+def situacao_atual(
+    db: Session, ciclo: CicloProdutivo, hoje: date, precos: tuple[list[dict], str] | None = None
+) -> SituacaoAtual:
     """Peso da última biometria, população (descontadas as vendas), biomassa na água e preço de hoje.
 
-    Exige ciclo povoado (pós-larvas preenchidas).
+    Exige ciclo povoado (pós-larvas preenchidas). `precos` = (tabela vigente, regra) já lidos, para
+    quem resume vários ciclos da mesma organização não reler a tabela a cada ciclo.
     """
     peso = peso_na_data(ciclo.biometrias, date.max)
     taxa = sobrevivencia_vigente(ciclo.manejos_alimentares)
@@ -38,8 +41,8 @@ def situacao_atual(db: Session, ciclo: CicloProdutivo, hoje: date) -> SituacaoAt
     biomassa = de.calcular_biomassa_kg(populacao, peso) if peso is not None else None
     preco = None
     if peso is not None:
-        org = ciclo.viveiro.organizacao_id
-        preco = de.buscar_preco_por_gramatura(peso, tabela_vigente(db, org, hoje), regra_da_organizacao(db, org))
+        tabela, regra = precos or precos_da_organizacao(db, ciclo.viveiro.organizacao_id, hoje)
+        preco = de.buscar_preco_por_gramatura(peso, tabela, regra)
     return SituacaoAtual(peso, taxa, populacao, biomassa, preco)
 
 
@@ -92,7 +95,13 @@ def _racao_por_semana(
     return semanas
 
 
-def resumo_do_ciclo(db: Session, ciclo: CicloProdutivo, mostrar_valores: bool) -> dict:
+def precos_da_organizacao(db: Session, organizacao_id, hoje: date) -> tuple[list[dict], str]:
+    return tabela_vigente(db, organizacao_id, hoje), regra_da_organizacao(db, organizacao_id)
+
+
+def resumo_do_ciclo(
+    db: Session, ciclo: CicloProdutivo, mostrar_valores: bool, precos: tuple[list[dict], str] | None = None
+) -> dict:
     """Campos do Financeiro (`FinanceiroCicloResponse`) e do histórico (`HistoricoCicloResponse`).
 
     Sem `mostrar_valores` (CAMPO e VIGIA) todo campo em reais vem None.
@@ -142,7 +151,7 @@ def resumo_do_ciclo(db: Session, ciclo: CicloProdutivo, mostrar_valores: bool) -
         if tem_racao:
             fca = de.calcular_fca(racao_total, 0.0, biomassa_inicial, biomassa_vendida)
     elif povoado:
-        atual = situacao_atual(db, ciclo, hoje_da_fazenda())
+        atual = situacao_atual(db, ciclo, hoje_da_fazenda(), precos)
         if atual.biomassa_kg is not None and tem_racao:
             fca = de.calcular_fca(racao_total, atual.biomassa_kg, biomassa_inicial, biomassa_vendida)
         lucro_estimado = de.calcular_metricas_economicas(

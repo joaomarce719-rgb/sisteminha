@@ -275,6 +275,7 @@ export interface CompraInsumo {
   observacao: string | null;
   retroativo: boolean;
   created_at: string;
+  ciclos_encerrados_recalculados?: number; // só na resposta da correção
 }
 
 export interface UsoInsumo {

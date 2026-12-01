@@ -198,7 +198,7 @@ def test_saldo_insuficiente_aceita_e_marca_saldo_negativo(client, gestor, insumo
 def test_excluir_compra_deixa_usos_pendentes_e_remove_o_custo(client, gestor, insumo, ciclo):
     compra = _comprar(client, gestor, insumo["id"], 100, 300)
     uso = _usar(client, gestor, ciclo["id"], insumo["id"], 50).json()
-    assert client.delete(f"/api/v1/insumos/{insumo['id']}/compras/{compra['id']}", headers=gestor).status_code == 204
+    assert client.delete(f"/api/v1/insumos/{insumo['id']}/compras/{compra['id']}", headers=gestor).json() == {"ciclos_encerrados_recalculados": 0}
     atual = _usos(client, gestor, ciclo["id"])[uso["id"]]
     assert (atual["preco_unitario_rs"], atual["valor_rs"], atual["pendente_de_valor"]) == (None, None, True)
     assert _custos_do_insumo(client, gestor, ciclo["id"], insumo) == []

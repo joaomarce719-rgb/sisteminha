@@ -15,7 +15,8 @@ class VendaCreate(BaseModel):
     O usuário informa o valor total recebido e os kg vendidos; o preço médio do kg é calculado.
     """
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    # extra proibido: um cliente antigo que ainda envia preco_kg recebe 422 em vez de ter o preço ignorado
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     data_venda: date
     tipo: TipoVenda
