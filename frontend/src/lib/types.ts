@@ -502,3 +502,71 @@ export interface PainelNoturno {
   o2_maximo: number | null;
   alertas_criticos: number;
 }
+
+// ── Modelos do ciclo (espelham src/schemas/modelo_ciclo.py) ──
+export interface ParametrosModelo {
+  id: string | null;
+  l_inf: number;
+  k: number;
+  t0: number;
+  s0: number;
+  lambda_: number;
+  fonte_crescimento: "ajustado" | "literatura";
+  fonte_sobrevivencia: "ajustado" | "literatura";
+  pontos_crescimento: number;
+  pontos_sobrevivencia: number;
+  created_at: string | null;
+}
+
+export interface PontoPeso {
+  dia: number;
+  peso_g: number;
+}
+
+export interface PontoSobrevivencia {
+  dia: number;
+  sobrevivencia_pct: number;
+}
+
+export interface CurvaCrescimento {
+  parametros: ParametrosModelo;
+  dia_atual: number;
+  biometrias: PontoPeso[];
+  curva: PontoPeso[];
+  sobrevivencia_real: PontoSobrevivencia[];
+  sobrevivencia_curva: PontoSobrevivencia[];
+}
+
+export interface PontoOtimizacao {
+  dia: number;
+  delta_v_rs: number;
+  peso_g: number;
+  biomassa_kg: number;
+  receita_rs: number;
+  custo_rs: number;
+  lucro_rs: number;
+}
+
+export interface Otimizacao {
+  dia_atual: number;
+  dia_otimo: number;
+  delta_v_max_rs: number;
+  dia_otimo_scalar: number;
+  delta_v_scalar_rs: number;
+  convergiu: boolean;
+  serie: PontoOtimizacao[];
+  parametros: ParametrosModelo;
+  premissas: string[];
+}
+
+export type CategoriaRisco = "BAIXO" | "MEDIO" | "ALTO";
+
+export interface RiscoFuzzy {
+  score: number;
+  categoria: CategoriaRisco;
+  fca: number;
+  desvio_sobrevivencia: number;
+  variacao_racao: number;
+  origem: "INFORMADO" | "CALCULADO";
+  premissas: string[];
+}

@@ -12,6 +12,7 @@ from src.models.custo_operacional import CustoOperacional
 from src.models.etapa_preparo import EtapaPreparo
 from src.models.insumo import CompraInsumo, ConsumoInsumo, Insumo
 from src.models.manejo_alimentar import ManejoAlimentar
+from src.models.modelo_ciclo import AvaliacaoFuzzy, ParametrosCalibrados, ResultadoOtimizacao
 from src.models.monitoramento_aerador import MonitoramentoAerador
 from src.models.organizacao import Organizacao
 from src.models.propriedade import Propriedade
@@ -25,6 +26,7 @@ from src.models.viveiro import Viveiro
 
 __all__ = [
     "Alerta",
+    "AvaliacaoFuzzy",
     "Biometria",
     "CicloProdutivo",
     "CompraInsumo",
@@ -36,7 +38,9 @@ __all__ = [
     "ManejoAlimentar",
     "MonitoramentoAerador",
     "Organizacao",
+    "ParametrosCalibrados",
     "Propriedade",
+    "ResultadoOtimizacao",
     "RondaNoturna",
     "SimulacaoDespesca",
     "TabelaAlimentar",

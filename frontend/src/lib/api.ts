@@ -24,6 +24,10 @@ import type {
   RecomendacaoAlimentar,
   RondaNoturna,
   SimulacaoComparativa,
+  CurvaCrescimento,
+  Otimizacao,
+  ParametrosModelo,
+  RiscoFuzzy,
   SimulacaoResponse,
   StatusAlerta,
   TabelaAlimentar,
@@ -466,6 +470,16 @@ export const rondasApi = {
   listarPorCiclo: (cicloId: string) => apiFetch<RondaNoturna[]>(`/rondas-noturnas/ciclo/${cicloId}`),
   painelNoturno: () => apiFetch<PainelNoturno[]>("/rondas-noturnas/painel-noturno"),
 };
+// ── Modelos do ciclo (crescimento, otimização ΔV × dia, risco fuzzy) ──
+export const modeloCicloApi = {
+  calibrar: (cicloId: string) =>
+    apiFetch<ParametrosModelo>(`/ciclos/${cicloId}/calibrar`, { method: "POST" }),
+  curva: (cicloId: string) => apiFetch<CurvaCrescimento>(`/ciclos/${cicloId}/curva-crescimento`),
+  otimizar: (cicloId: string, horizonteDias = 60) =>
+    apiFetch<Otimizacao>(`/ciclos/${cicloId}/otimizar?horizonte_dias=${horizonteDias}`, { method: "POST" }),
+  riscoFuzzy: (cicloId: string) => apiFetch<RiscoFuzzy>(`/ciclos/${cicloId}/risco-fuzzy`, { method: "POST" }),
+};
+
 
 // ── Alertas (RF-021) ───────────────────────────────────
 export const alertasApi = {

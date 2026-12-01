@@ -28,6 +28,7 @@ from src.routers import (
     insumos,
     manejos,
     organizacoes,
+    modelo_ciclo,
     precos,
     propriedades,
     rondas,
@@ -93,6 +94,7 @@ app.include_router(precos.router)
 app.include_router(simulacao.router)
 app.include_router(simulacao.global_router)
 app.include_router(rondas.router)
+app.include_router(modelo_ciclo.router)
 app.include_router(alertas.router)
 app.include_router(tabelas_alimentares.router)
 app.include_router(auditoria.router)
