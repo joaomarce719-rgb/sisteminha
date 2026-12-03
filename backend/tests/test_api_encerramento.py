@@ -192,3 +192,20 @@ def test_encerrar_audita_o_que_mudou(client, gestor, ciclo):
     assert (log["dados_novos"]["biomassa_colhida_kg"], log["dados_novos"]["receita_real_rs"]) == (1200.0, 29000.0)
     [final] = [v for v in _vendas(client, gestor, ciclo["id"]) if v["tipo"] == "DESPESCA_FINAL"]
     assert log["dados_novos"]["venda_despesca_final_id"] == final["id"]
+
+
+def test_metricas_do_ciclo_encerrado_sem_camarao_na_agua(client, gestor, ciclo):
+    """Encerrado: população e biomassa zeradas, sobrevivência real pelas vendas e dias até a despesca."""
+    _biometria(client, gestor, ciclo["id"], peso=20)
+    r = client.post(f"/api/v1/ciclos/{ciclo['id']}/manejos-alimentares/",
+                    json={"data_registro": "2026-09-02", "quantidade_racao_kg": 1500,
+                          "sobra_bandeja_nivel": "SEM_SOBRA"}, headers=gestor)
+    assert r.status_code == 201, r.text
+    _vender(client, gestor, ciclo["id"], biomassa=1000)  # 50.000 animais de 20 g
+    assert _encerrar(client, gestor, ciclo["id"]).status_code == 200
+
+    m = client.get(f"/api/v1/ciclos/{ciclo['id']}/metricas-atuais", headers=gestor).json()
+    assert m["dias_cultivo"] == (date.fromisoformat(DATA_FINAL) - date.fromisoformat(ciclo["data_povoamento"])).days
+    assert (m["populacao_estimada"], m["biomassa_atual_kg"], m["densidade_atual"]) == (0, 0.0, 0.0)
+    assert m["taxa_sobrevivencia_fuzzy_pct"] == round(50_000 / ciclo["quantidade_pos_larvas"] * 100, 2)
+    assert m["fca_atual"] == 1.5  # 1.500 kg de ração ÷ 1.000 kg vendidos

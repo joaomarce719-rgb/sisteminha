@@ -445,7 +445,9 @@ def metricas_atuais(
 
     viveiro = ciclo.viveiro
     hoje = hoje_da_fazenda()
-    dias_cultivo = (hoje - ciclo.data_povoamento).days
+    # ciclo encerrado conta até a despesca final, não até hoje
+    fim_cultivo = ciclo.data_despesca_real if ciclo.status == StatusCiclo.FINALIZADO and ciclo.data_despesca_real else hoje
+    dias_cultivo = (fim_cultivo - ciclo.data_povoamento).days
 
     # Densidade
     densidade = de.calcular_densidade(ciclo.quantidade_pos_larvas, viveiro.area_util_m2)

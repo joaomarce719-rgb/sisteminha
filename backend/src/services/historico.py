@@ -36,8 +36,13 @@ def situacao_atual(
     quem resume vários ciclos da mesma organização não reler a tabela a cada ciclo.
     """
     peso = peso_na_data(ciclo.biometrias, date.max)
-    taxa = sobrevivencia_vigente(ciclo.manejos_alimentares)
-    populacao = pv.populacao_vigente(ciclo.quantidade_pos_larvas, taxa, ciclo.vendas)
+    if ciclo.status == StatusCiclo.FINALIZADO:
+        # a água foi esvaziada na despesca final: sobrevivência real = animais vendidos ÷ pós-larvas
+        taxa = round(pv.animais_vendidos_ate(ciclo.vendas) / ciclo.quantidade_pos_larvas * 100, 2)
+        populacao = 0
+    else:
+        taxa = sobrevivencia_vigente(ciclo.manejos_alimentares)
+        populacao = pv.populacao_vigente(ciclo.quantidade_pos_larvas, taxa, ciclo.vendas)
     biomassa = de.calcular_biomassa_kg(populacao, peso) if peso is not None else None
     preco = None
     if peso is not None:
