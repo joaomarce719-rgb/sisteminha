@@ -231,74 +231,85 @@ export default function SimulacaoPage() {
           />
 
           {/* ── Card de Decisão Executiva em Destaque ── */}
-          {result && melhorCenario && (
+          {result && (
             <div className="space-y-6">
-              <div
-                className={`rounded-2xl p-6 border-2 shadow-lg transition-all ${
-                  melhorCenario.recomendacao === "DESPESCA_IMEDIATA"
-                    ? "bg-amber-50 border-amber-300 text-amber-950 shadow-amber-500/10"
-                    : "bg-emerald-50 border-emerald-300 text-emerald-950 shadow-emerald-500/10"
-                }`}
-              >
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div
-                      className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 border ${
-                        melhorCenario.recomendacao === "DESPESCA_IMEDIATA"
-                          ? "bg-amber-100 text-amber-700 border-amber-200"
-                          : "bg-emerald-100 text-emerald-700 border-emerald-200"
-                      }`}
-                    >
-                      {melhorCenario.recomendacao === "DESPESCA_IMEDIATA" ? (
-                        <TrendingDown className="h-6 w-6" />
-                      ) : (
-                        <TrendingUp className="h-6 w-6" />
-                      )}
-                    </div>
-
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant={melhorCenario.recomendacao === "DESPESCA_IMEDIATA" ? "warning" : "success"}
-                          className="text-[11px] font-black"
-                        >
-                          {melhorCenario.recomendacao === "DESPESCA_IMEDIATA" ? "DESPESCA RECOMENDADA" : "MANTER CULTIVO"}
-                        </Badge>
-                        <span className="text-xs text-slate-500 font-bold">
-                          Horizonte ótimo: +{melhorCenario.dias_horizonte} dias
-                        </span>
+              {melhorCenario ? (
+                <div
+                  className={`rounded-2xl p-6 border-2 shadow-lg transition-all ${
+                    melhorCenario.recomendacao === "DESPESCA_IMEDIATA"
+                      ? "bg-amber-50 border-amber-300 text-amber-950 shadow-amber-500/10"
+                      : "bg-emerald-50 border-emerald-300 text-emerald-950 shadow-emerald-500/10"
+                  }`}
+                >
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3.5">
+                      <div
+                        className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 border ${
+                          melhorCenario.recomendacao === "DESPESCA_IMEDIATA"
+                            ? "bg-amber-100 text-amber-700 border-amber-200"
+                            : "bg-emerald-100 text-emerald-700 border-emerald-200"
+                        }`}
+                      >
+                        {melhorCenario.recomendacao === "DESPESCA_IMEDIATA" ? (
+                          <TrendingDown className="h-6 w-6" />
+                        ) : (
+                          <TrendingUp className="h-6 w-6" />
+                        )}
                       </div>
 
-                      <h2 className="text-xl font-black mt-1">
-                        {melhorCenario.recomendacao === "DESPESCA_IMEDIATA"
-                          ? "Despesca Imediata Recomendada para este Viveiro"
-                          : `Manter Cultivo por mais ${melhorCenario.dias_horizonte} dias para Maximizar Lucro`}
-                      </h2>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant={melhorCenario.recomendacao === "DESPESCA_IMEDIATA" ? "warning" : "success"}
+                            className="text-[11px] font-black"
+                          >
+                            {melhorCenario.recomendacao === "DESPESCA_IMEDIATA" ? "DESPESCA RECOMENDADA" : "MANTER CULTIVO"}
+                          </Badge>
+                          <span className="text-xs text-slate-500 font-bold">
+                            Horizonte ótimo: +{melhorCenario.dias_horizonte} dias
+                          </span>
+                        </div>
 
-                      <p className="text-xs opacity-90 mt-1 max-w-2xl leading-relaxed">
-                        {melhorCenario.justificativa}
-                      </p>
+                        <h2 className="text-xl font-black mt-1">
+                          {melhorCenario.recomendacao === "DESPESCA_IMEDIATA"
+                            ? "Despesca Imediata Recomendada para este Viveiro"
+                            : `Manter Cultivo por mais ${melhorCenario.dias_horizonte} dias para Maximizar Lucro`}
+                        </h2>
+
+                        <p className="text-xs opacity-90 mt-1 max-w-2xl leading-relaxed">
+                          {melhorCenario.justificativa}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-black/5 text-right shrink-0">
+                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                        Ganho Financeiro Adicional (ΔV)
+                      </span>
+                      <span
+                        className={`text-2xl font-black tabular-nums block mt-0.5 ${
+                          melhorCenario.delta_v_rs > 0 ? "text-emerald-600" : "text-amber-600"
+                        }`}
+                      >
+                        {melhorCenario.delta_v_rs > 0 ? "+" : ""}
+                        {fmtMoney(melhorCenario.delta_v_rs)}
+                      </span>
+                      <span className="text-[11px] text-slate-500 font-semibold">
+                        Lucro final projetado: {fmtMoney(melhorCenario.lucro_projetado_rs)}
+                      </span>
                     </div>
                   </div>
-
-                  <div className="bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-black/5 text-right shrink-0">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                      Ganho Financeiro Adicional (ΔV)
-                    </span>
-                    <span
-                      className={`text-2xl font-black tabular-nums block mt-0.5 ${
-                        melhorCenario.delta_v_rs > 0 ? "text-emerald-600" : "text-amber-600"
-                      }`}
-                    >
-                      {melhorCenario.delta_v_rs > 0 ? "+" : ""}
-                      {fmtMoney(melhorCenario.delta_v_rs)}
-                    </span>
-                    <span className="text-[11px] text-slate-500 font-semibold">
-                      Lucro final projetado: {fmtMoney(melhorCenario.lucro_projetado_rs)}
-                    </span>
-                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="rounded-2xl p-6 border-2 shadow-lg bg-amber-50 border-amber-300 text-amber-950 shadow-amber-500/10">
+                  <h2 className="text-xl font-black">Nenhum horizonte (7, 10 ou 15 dias) supera despescar hoje</h2>
+                  <p className="text-xs opacity-90 mt-1">
+                    {result.melhor_dia
+                      ? "Há ganho em outro dia da varredura de 30 dias, indicado abaixo."
+                      : "Nenhum dia da varredura de 30 dias gera ganho: despesca imediata recomendada."}
+                  </p>
+                </div>
+              )}
 
               {result.melhor_dia && (
                 <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">

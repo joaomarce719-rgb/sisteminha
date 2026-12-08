@@ -1,6 +1,7 @@
 /** SAD Carcinicultura — Cliente HTTP para a API FastAPI. */
 
 import type {
+  BasePatrimonial,
   Alerta,
   Biometria,
   CicloProdutivo,
@@ -339,6 +340,12 @@ export const ciclosApi = {
   metricas: (id: string) => apiFetch<MetricasAtuais>(`/ciclos/${id}/metricas-atuais`),
   // Custos por fase e categoria, vendas, lucro realizado e lucro estimado se despescar hoje (só GESTOR)
   financeiro: (id: string) => apiFetch<FinanceiroCiclo>(`/ciclos/${id}/financeiro`),
+  // Lucro líquido do ciclo encerrado (null apaga); devolve o financeiro recalculado
+  informarLucroLiquido: (id: string, lucroLiquidoRs: number | null) =>
+    apiFetch<FinanceiroCiclo>(`/ciclos/${id}/lucro-liquido`, {
+      method: "PUT",
+      body: JSON.stringify({ lucro_liquido_rs: lucroLiquidoRs }),
+    }),
   exportarCsv: (id: string) =>
     downloadFile(`/ciclos/${id}/exportar-csv`, `relatorio_ciclo_${id.slice(0, 8)}.csv`),
 };
@@ -440,6 +447,14 @@ export const vendasApi = {
   // Preço por kg da tabela de preços para o peso médio; null quando não há faixa
   precoSugerido: (cicloId: string, pesoMedioG: number) =>
     apiFetch<{ preco_kg: number | null }>(`/ciclos/${cicloId}/vendas/preco-sugerido?peso_medio_g=${pesoMedioG}`),
+};
+
+// ── Ativo total e patrimônio líquido (ROA e ROE) ───────
+export const basesPatrimoniaisApi = {
+  listar: () => apiFetch<BasePatrimonial[]>("/bases-patrimoniais"),
+  criar: (data: Payload) =>
+    apiFetch<BasePatrimonial>("/bases-patrimoniais", { method: "POST", body: JSON.stringify(data) }),
+  excluir: (id: string) => apiFetch<void>(`/bases-patrimoniais/${id}`, { method: "DELETE" }),
 };
 
 // ── Preços ─────────────────────────────────────────────

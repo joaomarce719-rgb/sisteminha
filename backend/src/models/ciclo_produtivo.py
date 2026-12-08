@@ -40,6 +40,8 @@ class CicloProdutivo(AuditMixin, Base):
     data_despesca_real: Mapped[date | None] = mapped_column(Date, nullable=True)
     biomassa_colhida_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
     receita_real_rs: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    # informado pelo gestor no ciclo encerrado (impostos, depreciação etc. ficam fora do sistema)
+    lucro_liquido_rs: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     tabela_alimentar_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("tabelas_alimentares.id", ondelete="SET NULL"),

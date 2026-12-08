@@ -1,6 +1,7 @@
 """Encerramento do ciclo: despesca final pelo payload ou pelas vendas, totais somados e bloqueio por uso sem valor."""
 
 from datetime import date
+from uuid import UUID
 
 import pytest
 
@@ -192,3 +193,94 @@ def test_encerrar_audita_o_que_mudou(client, gestor, ciclo):
     assert (log["dados_novos"]["biomassa_colhida_kg"], log["dados_novos"]["receita_real_rs"]) == (1200.0, 29000.0)
     [final] = [v for v in _vendas(client, gestor, ciclo["id"]) if v["tipo"] == "DESPESCA_FINAL"]
     assert log["dados_novos"]["venda_despesca_final_id"] == final["id"]
+
+
+def test_metricas_do_ciclo_encerrado_sem_camarao_na_agua(client, gestor, ciclo):
+    """Encerrado: população e biomassa zeradas, sobrevivência real pelas vendas e dias até a despesca."""
+    _biometria(client, gestor, ciclo["id"], peso=20)
+    r = client.post(f"/api/v1/ciclos/{ciclo['id']}/manejos-alimentares/",
+                    json={"data_registro": "2026-09-02", "quantidade_racao_kg": 1500,
+                          "sobra_bandeja_nivel": "SEM_SOBRA"}, headers=gestor)
+    assert r.status_code == 201, r.text
+    _vender(client, gestor, ciclo["id"], biomassa=1000)  # 50.000 animais de 20 g
+    assert _encerrar(client, gestor, ciclo["id"]).status_code == 200
+
+    m = client.get(f"/api/v1/ciclos/{ciclo['id']}/metricas-atuais", headers=gestor).json()
+    assert m["dias_cultivo"] == (date.fromisoformat(DATA_FINAL) - date.fromisoformat(ciclo["data_povoamento"])).days
+    assert (m["populacao_estimada"], m["biomassa_atual_kg"], m["densidade_atual"]) == (0, 0.0, 0.0)
+    assert m["taxa_sobrevivencia_fuzzy_pct"] == round(50_000 / ciclo["quantidade_pos_larvas"] * 100, 2)
+    assert m["fca_atual"] == 1.5  # 1.500 kg de ração ÷ 1.000 kg vendidos
+    assert m["confronto_vivos"] is None  # sem camarão na água não há o que confrontar
+
+
+def _metricas(client, gestor, ciclo_id):
+    r = client.get(f"/api/v1/ciclos/{ciclo_id}/metricas-atuais", headers=gestor)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _no_historico(client, gestor, ciclo):
+    itens = client.get(f"/api/v1/viveiros/{ciclo['viveiro_id']}/historico", headers=gestor).json()
+    [item] = [i for i in itens if i["ciclo_id"] == ciclo["id"]]
+    return item
+
+
+def test_ciclo_encerrado_sem_vendas_lancadas_nao_vira_mortalidade_total(client, gestor, ciclo):
+    """Ciclo encerrado antes de existirem as vendas: a tabela `vendas` não foi preenchida."""
+    from src.database import SessionLocal
+    from src.models.venda_ciclo import VendaCiclo
+
+    _biometria(client, gestor, ciclo["id"])
+    _vender(client, gestor, ciclo["id"])
+    assert _encerrar(client, gestor, ciclo["id"]).status_code == 200
+    with SessionLocal() as db:
+        db.query(VendaCiclo).filter(VendaCiclo.ciclo_id == UUID(ciclo["id"])).delete()
+        db.commit()
+
+    m = _metricas(client, gestor, ciclo["id"])
+    assert (m["taxa_sobrevivencia_fuzzy_pct"], m["populacao_estimada"]) == (100.0, 0)  # sem manejo: 100%
+    assert m["lucro_operacional_rs"] is None and "venda" in m["entradas_faltantes"]
+    assert _no_historico(client, gestor, ciclo)["sobrevivencia_final_pct"] is None
+
+
+def test_sobrevivencia_pela_colheita_nao_passa_de_100(client, gestor, ciclo):
+    _biometria(client, gestor, ciclo["id"])
+    _vender(client, gestor, ciclo["id"], biomassa=ciclo["quantidade_pos_larvas"] * 25 / 1000)  # 125% das PLs
+    assert _encerrar(client, gestor, ciclo["id"]).status_code == 200
+    assert _metricas(client, gestor, ciclo["id"])["taxa_sobrevivencia_fuzzy_pct"] == 100.0
+    assert _no_historico(client, gestor, ciclo)["sobrevivencia_final_pct"] == 100.0
+
+
+def test_ciclo_sem_racao_nao_tem_fca(client, gestor, ciclo):
+    _biometria(client, gestor, ciclo["id"])
+    _vender(client, gestor, ciclo["id"])
+    assert _encerrar(client, gestor, ciclo["id"]).status_code == 200
+    m = _metricas(client, gestor, ciclo["id"])
+    assert (m["fca_atual"], m["classificacao_fca"]) == (None, None)
+
+
+def test_lucro_do_ciclo_encerrado_nao_depende_do_preco_de_mercado(client, gestor, ciclo, monkeypatch):
+    _biometria(client, gestor, ciclo["id"])
+    _vender(client, gestor, ciclo["id"])  # R$ 25.000
+    assert _encerrar(client, gestor, ciclo["id"]).status_code == 200
+    monkeypatch.setattr("src.services.decision_engine.buscar_preco_por_gramatura", lambda *a: None)
+    m = _metricas(client, gestor, ciclo["id"])
+    assert m["lucro_operacional_rs"] == 25_000 - m["custo_operacional_total_rs"]
+    assert "preco_mercado" not in m["entradas_faltantes"]
+
+
+def test_ciclo_encerrado_sem_biometria_tem_lucro(client, gestor, ciclo):
+    """Ciclo antigo encerrado sem biometria: a receita das vendas basta para o lucro."""
+    from src.database import SessionLocal
+    from src.models.biometria import Biometria
+
+    _biometria(client, gestor, ciclo["id"])
+    _vender(client, gestor, ciclo["id"])  # R$ 25.000
+    assert _encerrar(client, gestor, ciclo["id"]).status_code == 200
+    with SessionLocal() as db:
+        db.query(Biometria).filter(Biometria.ciclo_id == UUID(ciclo["id"])).delete()
+        db.commit()
+    m = _metricas(client, gestor, ciclo["id"])
+    assert m["biomassa_atual_kg"] == 0.0
+    assert m["lucro_operacional_rs"] == 25_000 - m["custo_operacional_total_rs"]
+    assert "preco_mercado" not in m["entradas_faltantes"]

@@ -143,3 +143,17 @@ def test_organizacoes_visiveis(client, gestor, admin, org_b):
 def test_precos_por_organizacao(client, gestor, org_b):
     assert client.get("/api/v1/precos-mercado/", headers=org_b["gestor"]).json() == []
     assert len(client.get("/api/v1/precos-mercado/", headers=gestor).json()) >= 1
+
+
+def test_rentabilidade_por_organizacao(client, gestor, org_b, ciclo_a):
+    r = client.post("/api/v1/bases-patrimoniais",
+                    json={"data_referencia": "2019-06-30", "ativo_total_rs": 10, "patrimonio_liquido_rs": 5},
+                    headers=gestor)
+    assert r.status_code == 201, r.text
+    base_a = r.json()["id"]
+    assert base_a not in [b["id"] for b in client.get("/api/v1/bases-patrimoniais", headers=org_b["gestor"]).json()]
+    assert client.delete(f"/api/v1/bases-patrimoniais/{base_a}", headers=org_b["gestor"]).status_code == 404
+    r = client.put(f"/api/v1/ciclos/{ciclo_a['id']}/lucro-liquido", json={"lucro_liquido_rs": 1},
+                   headers=org_b["gestor"])
+    assert r.status_code == 404
+    assert client.delete(f"/api/v1/bases-patrimoniais/{base_a}", headers=gestor).status_code == 204

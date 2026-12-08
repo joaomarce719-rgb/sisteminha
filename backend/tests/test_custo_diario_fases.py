@@ -74,3 +74,8 @@ def test_custo_manual_aceita_fase_e_devolve_na_resposta(client, gestor, novo_cic
 def test_fase_invalida_da_422(client, gestor, novo_ciclo):
     _, url = _ciclo_com_biometrias(client, gestor, novo_ciclo)
     assert _custo(client, gestor, url, fase="COLHEITA").status_code == 422
+
+
+def test_resumo_de_custos_nao_devolve_roa_zero(client, gestor):
+    resumo = client.get("/api/v1/custos", headers=gestor).json()["summary"]
+    assert (resumo["roa"], resumo["roe"]) == (None, None)
