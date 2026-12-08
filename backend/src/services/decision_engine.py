@@ -130,14 +130,15 @@ def calcular_metricas_economicas(
     A receita e o lucro estimados (despescar hoje) incluem a receita já realizada em vendas.
     """
     co_total = sum(custos)
-    if biomassa_kg is None or preco_venda_kg is None or preco_venda_kg <= 0:
+    sem_preco = preco_venda_kg is None or preco_venda_kg <= 0
+    if biomassa_kg is None or (sem_preco and biomassa_kg > 0):  # água vazia não precisa de preço
         return MetricasEconomicas(
             custo_operacional_total=co_total,
             receita_bruta=None,
             lucro_operacional=None,
             margem_operacional_pct=None,
         )
-    receita = biomassa_kg * preco_venda_kg + receita_realizada_rs
+    receita = (biomassa_kg * preco_venda_kg if biomassa_kg > 0 else 0.0) + receita_realizada_rs
     lucro = receita - co_total
     margem = (lucro / receita * 100.0) if receita > 0 else None
     return MetricasEconomicas(

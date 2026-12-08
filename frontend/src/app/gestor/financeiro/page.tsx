@@ -30,6 +30,7 @@ import { MetricCard } from "@/components/ui/metric-card";
 import { toast } from "@/components/ui/toast";
 import { FASES, fmtData, fmtMoney, fmtQtd } from "@/components/insumos/lista-usos-insumo";
 import { TIPOS_VENDA } from "@/components/viveiro/vendas-ciclo";
+import { RentabilidadeCiclo } from "@/components/financeiro/rentabilidade-ciclo";
 
 const CATEGORIAS: Record<string, string> = ROTULO_CATEGORIA;
 
@@ -285,6 +286,14 @@ export default function FinanceiroPage() {
   }, [selectedCiclo, versaoFinanceiro]);
 
   const resultado = financeiro && financeiro.cicloId === selectedCiclo ? financeiro : null;
+  const rentab = resultado?.dados?.rentabilidade;
+  // ciclo em curso: o lucro operacional ainda é parcial (só o que já foi vendido e gasto)
+  const badgeRentab = (semBase: string) =>
+    !rentab?.base_data_referencia
+      ? { text: semBase, variant: "neutral" as const }
+      : resultado?.dados?.definitivo
+        ? { text: "Definitivo", variant: "success" as const }
+        : { text: "Parcial", variant: "warning" as const };
 
   const refreshCustos = async () => {
     if (!selectedCiclo) return;
@@ -411,30 +420,26 @@ export default function FinanceiroPage() {
           subtitle={maiorCategoria ? fmtMoney(maiorCategoria.total_rs) : "Sem dados"}
         />
 
-        {/* ROA (RF-019, RN-014, Critério 4: não exibir como zero quando faltar insumo) */}
+        {/* ROA e ROE do ciclo (RF-019, RN-014, Critério 4: não exibir como zero quando faltar insumo) */}
         <MetricCard
-          label="ROA (Retorno s/ Ativo)"
-          value="Indisponível"
+          label="ROA operacional"
+          value={rentab?.roa_operacional_pct != null ? `${fmtQtd(rentab.roa_operacional_pct)}%` : "Indisponível"}
           accentColor="slate"
           icon={Percent}
-          badge={{
-            text: "Requer Ativo Total",
-            variant: "neutral",
-          }}
-          subtitle="Lucro Líquido / Ativo Total"
+          badge={badgeRentab("Requer ativo total")}
+          subtitle={
+            rentab?.roa_liquido_pct != null ? `Líquido: ${fmtQtd(rentab.roa_liquido_pct)}%` : "Lucro operacional ÷ ativo total"
+          }
         />
-
-        {/* ROE (RF-019, RN-014, Critério 4: não exibir como zero quando faltar insumo) */}
         <MetricCard
-          label="ROE (Retorno s/ Patrimônio)"
-          value="Indisponível"
+          label="ROE operacional"
+          value={rentab?.roe_operacional_pct != null ? `${fmtQtd(rentab.roe_operacional_pct)}%` : "Indisponível"}
           accentColor="slate"
           icon={TrendingUp}
-          badge={{
-            text: "Requer Patr. Líquido",
-            variant: "neutral",
-          }}
-          subtitle="Lucro Líquido / Patrimônio Líquido"
+          badge={badgeRentab("Requer patr. líquido")}
+          subtitle={
+            rentab?.roe_liquido_pct != null ? `Líquido: ${fmtQtd(rentab.roe_liquido_pct)}%` : "Lucro operacional ÷ patrimônio"
+          }
         />
       </div>
 
@@ -489,6 +494,14 @@ export default function FinanceiroPage() {
               </Card>
             )}
             {resultado?.dados && <ResultadoCiclo dados={resultado.dados} />}
+            {resultado?.dados && (
+              <RentabilidadeCiclo
+                key={`${selectedCiclo}-${resultado.dados.rentabilidade.lucro_liquido_rs}`}
+                cicloId={selectedCiclo}
+                dados={resultado.dados}
+                onMudou={() => setVersaoFinanceiro((v) => v + 1)}
+              />
+            )}
 
             {/* Distribuição por Categoria de Custo */}
             {resumo.length > 0 && (

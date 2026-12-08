@@ -188,8 +188,8 @@ def listar_custos_global(
             "total_custos_rs": total_rs,
             "total_valor": total_rs,
             "quantidade": len(custos),
-            "roa": 0.0,
-            "roe": 0.0,
+            "roa": None,  # sem ativo total e patrimônio líquido: indisponível, não zero
+            "roe": None,
         },
     }
 

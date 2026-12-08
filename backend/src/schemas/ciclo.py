@@ -132,6 +132,7 @@ class MetricasAtuaisResponse(BaseModel):
 
     # População e biomassa
     populacao_inicial: int
+    # ciclo FINALIZADO: sobrevivência pela colheita (animais vendidos ÷ PLs), não a do fuzzy
     taxa_sobrevivencia_fuzzy_pct: float
     # Vivos pela contagem de mortos x vivos pela alimentação
     confronto_vivos: ConfrontoVivosResponse | None = None

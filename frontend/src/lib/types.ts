@@ -341,6 +341,33 @@ export interface FinanceiroCiclo {
   definitivo: boolean;
   usos_pendentes: number;
   valores_recalculados_em: string | null;
+  // ROA e ROE sobre o lucro operacional (realizado) e o lucro líquido informado
+  rentabilidade: RentabilidadeCiclo;
+}
+
+// Cada indicador vem null quando falta a sua entrada (RN-014): nunca mostrar como zero
+export interface RentabilidadeCiclo {
+  // base usada: a mais recente com data até a despesca final (ou até hoje, ciclo aberto)
+  base_data_referencia: string | null;
+  ativo_total_rs: number | null;
+  patrimonio_liquido_rs: number | null;
+  lucro_operacional_rs: number;
+  lucro_liquido_rs: number | null;
+  roa_operacional_pct: number | null;
+  roe_operacional_pct: number | null;
+  roa_liquido_pct: number | null;
+  roe_liquido_pct: number | null;
+  entradas_faltantes: ("base_patrimonial" | "lucro_liquido")[];
+}
+
+// Ativo total e patrimônio líquido da organização numa data (base do ROA e do ROE)
+export interface BasePatrimonial {
+  id: string;
+  data_referencia: string;
+  ativo_total_rs: number;
+  patrimonio_liquido_rs: number;
+  observacao: string | null;
+  created_at: string;
 }
 
 // ── Histórico do viveiro (um item por ciclo, do mais recente ao mais antigo) ──
