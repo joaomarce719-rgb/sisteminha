@@ -1,0 +1,34 @@
+# Blueprint do Render para a API (FastAPI). O frontend fica no Cloudflare (ver frontend/wrangler.jsonc).
+# No painel do Render: New → Blueprint → escolha este repositório. Os valores com
+# `sync: false` são pedidos na criação e ficam só no Render (nunca no código).
+services:
+  - type: web
+    name: sisteminha-api
+    runtime: python
+    plan: free
+    region: oregon # mesma região do Supabase (us-west-2)
+    rootDir: backend
+    buildCommand: pip install uv && uv pip install -r pyproject.toml
+    # Aplica as migrações pendentes a cada deploy antes de subir a API
+    startCommand: python -m alembic upgrade head && python -m uvicorn src.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: APP_DEBUG
+        value: "false"
+      # Supabase: use a URL do "Session pooler" (o host direto db.*.supabase.co só tem IPv6,
+      # que o Render não alcança), no formato postgresql+pg8000://USUARIO:SENHA@HOST:5432/postgres
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: SUPERADMIN_EMAILS
+        sync: false
+      - key: FAZENDA_FUSO_HORARIO
+        value: America/Sao_Paulo
+      # O navegador fala só com o Next (rewrite de /api), então o CORS quase não é usado;
+      # deixe aqui o endereço público do frontend.
+      - key: CORS_ORIGINS
+        sync: false
