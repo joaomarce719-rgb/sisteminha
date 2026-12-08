@@ -6,6 +6,7 @@ e o Alembic / init_db() possam criar as tabelas.
 
 from src.models.alerta import Alerta
 from src.models.auditoria import LogAuditoria
+from src.models.base_patrimonial import BasePatrimonial
 from src.models.biometria import Biometria
 from src.models.ciclo_produtivo import CicloProdutivo
 from src.models.custo_operacional import CustoOperacional
@@ -27,6 +28,7 @@ from src.models.viveiro import Viveiro
 __all__ = [
     "Alerta",
     "AvaliacaoFuzzy",
+    "BasePatrimonial",
     "Biometria",
     "CicloProdutivo",
     "CompraInsumo",

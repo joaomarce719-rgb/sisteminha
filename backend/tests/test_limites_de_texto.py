@@ -30,6 +30,7 @@ ALVOS = {
     "FazendaAdminCreate": ["Propriedade"],
     "GestorAdminCreate": ["Usuario"],
     "OperadorCreate": ["Usuario"],
+    "LucroLiquidoUpdate": ["CicloProdutivo"],
 }
 # Campos gravados em coluna de outro nome ou de outro modelo
 CAMPOS_RENOMEADOS = {

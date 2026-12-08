@@ -35,6 +35,7 @@ from src.schemas.ciclo import (
     MetricasAtuaisResponse,
 )
 from src.schemas.financeiro import FinanceiroCicloResponse
+from src.schemas.rentabilidade import LucroLiquidoUpdate
 from src.schemas.etapa_preparo import ETAPAS_SUGERIDAS, STATUS_ETAPA_EM_ABERTO
 from src.schemas.venda import VendaCreate
 from src.services.auth_service import get_current_user, has_role
@@ -43,6 +44,7 @@ from src.services.alimentacao import pontos_alimentares
 from src.services.sobrevivencia import confrontar_vivos, ordenar, peso_na_data
 from src.services import populacao as pv
 from src.services.historico import resumo_do_ciclo, situacao_atual
+from src.services.rentabilidade import rentabilidade_do_ciclo
 from src.services.insumos import reprocessar_insumo
 from src.services.regras_ciclo import ciclo_aberto_do_viveiro, exigir_povoamento
 from src.services.regras_ciclo import obter_ciclo as buscar_ciclo  # a rota GET se chama obter_ciclo
@@ -446,7 +448,8 @@ def metricas_atuais(
     viveiro = ciclo.viveiro
     hoje = hoje_da_fazenda()
     # ciclo encerrado conta até a despesca final, não até hoje
-    fim_cultivo = ciclo.data_despesca_real if ciclo.status == StatusCiclo.FINALIZADO and ciclo.data_despesca_real else hoje
+    finalizado = ciclo.status == StatusCiclo.FINALIZADO
+    fim_cultivo = ciclo.data_despesca_real if finalizado and ciclo.data_despesca_real else hoje
     dias_cultivo = (fim_cultivo - ciclo.data_povoamento).days
 
     # Densidade
@@ -468,7 +471,7 @@ def metricas_atuais(
     manejos = ordenar(ciclo.manejos_alimentares)
     vendas = ciclo.vendas
     pontos = pontos_alimentares(ciclo, db)
-    confronto = confrontar_vivos(
+    confronto = None if finalizado else confrontar_vivos(
         manejos,
         ciclo.quantidade_pos_larvas,
         lambda data: peso_na_data(biometrias, data),
@@ -487,7 +490,7 @@ def metricas_atuais(
     # FCA
     fca = None
     class_fca = None
-    if biomassa_atual is not None:
+    if biomassa_atual is not None and racao_total > 0:  # sem ração, FCA 0 pareceria perfeito
         fca = de.calcular_fca(racao_total, biomassa_atual, biomassa_inicial, pv.biomassa_vendida_kg(vendas))
         class_fca = de.classificar_fca(fca)
 
@@ -502,12 +505,18 @@ def metricas_atuais(
     # Custos
     custos_vals = [float(c.valor_rs) for c in ciclo.custos_operacionais]
 
-    if preco_kg is None:
+    if preco_kg is None and biomassa_atual != 0:
         entradas_faltantes.append("preco_mercado")
+    # encerrado sem vendas lançadas (ciclo antigo): a receita é desconhecida, não zero
+    sem_receita = finalizado and not vendas
+    if sem_receita:
+        entradas_faltantes.append("venda")
 
     receita_realizada = pv.receita_realizada_rs(vendas)
     # lucro_operacional = lucro estimado se despescar hoje, já com a receita das vendas
-    metricas = de.calcular_metricas_economicas(custos_vals, biomassa_atual, preco_kg, receita_realizada)
+    metricas = de.calcular_metricas_economicas(
+        custos_vals, None if sem_receita else biomassa_atual, preco_kg, receita_realizada
+    )
 
     # Restringir dados financeiros conforme perfil
     user = _user
@@ -522,7 +531,7 @@ def metricas_atuais(
         alerta_hiperdensidade=alerta_hiper,
         populacao_inicial=ciclo.quantidade_pos_larvas,
         taxa_sobrevivencia_fuzzy_pct=taxa_sobrev,
-        confronto_vivos=asdict(confronto),
+        confronto_vivos=asdict(confronto) if confronto else None,
         populacao_estimada=pop_atual,
         peso_medio_atual_g=round(peso_medio, 2) if peso_medio is not None else None,
         biomassa_atual_kg=round(biomassa_atual, 2) if biomassa_atual is not None else None,
@@ -552,8 +561,36 @@ def financeiro_do_ciclo(
     _user=Depends(has_role([RoleUsuario.GESTOR])),
 ):
     """Custos por fase e categoria, vendas, lucro realizado e lucro estimado se despescar hoje (seção 5.6)."""
-    resumo = resumo_do_ciclo(db, buscar_ciclo(db, ciclo_id), mostrar_valores=True)
-    return FinanceiroCicloResponse(**{**resumo, "vendas": resumo["vendas_lista"]})
+    ciclo = buscar_ciclo(db, ciclo_id)
+    resumo = resumo_do_ciclo(db, ciclo, mostrar_valores=True)
+    return FinanceiroCicloResponse(
+        **{**resumo, "vendas": resumo["vendas_lista"]},
+        rentabilidade=rentabilidade_do_ciclo(db, ciclo, resumo["lucro_realizado_rs"]),
+    )
+
+
+@router.put(
+    "/{ciclo_id}/lucro-liquido", dependencies=[Depends(verificar_ciclo_da_organizacao)],
+    response_model=FinanceiroCicloResponse,
+)
+def informar_lucro_liquido(
+    ciclo_id: UUID,
+    payload: LucroLiquidoUpdate,
+    db: Session = Depends(get_db),
+    _user=Depends(has_role([RoleUsuario.GESTOR])),
+):
+    """Grava o lucro líquido do ciclo encerrado, base do ROA e do ROE líquidos (RF-019)."""
+    ciclo = buscar_ciclo(db, ciclo_id)
+    if ciclo.status != StatusCiclo.FINALIZADO:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="O lucro líquido só pode ser informado depois de encerrar o ciclo.",
+        )
+    antes = snapshot(ciclo)
+    ciclo.lucro_liquido_rs = payload.lucro_liquido_rs
+    db.flush()
+    registrar_auditoria(db, "ATUALIZAR", "CicloProdutivo", ciclo.id, _user, antes, snapshot(ciclo))
+    return financeiro_do_ciclo(ciclo_id, db, _user)
 
 
 @router.get("/{ciclo_id}/exportar-csv", dependencies=[Depends(verificar_ciclo_da_organizacao)])

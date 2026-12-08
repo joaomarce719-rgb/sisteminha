@@ -37,15 +37,21 @@ def situacao_atual(
     """
     peso = peso_na_data(ciclo.biometrias, date.max)
     if ciclo.status == StatusCiclo.FINALIZADO:
-        # a água foi esvaziada na despesca final: sobrevivência real = animais vendidos ÷ pós-larvas
-        taxa = round(pv.animais_vendidos_ate(ciclo.vendas) / ciclo.quantidade_pos_larvas * 100, 2)
+        # a água foi esvaziada na despesca final; sem vendas lançadas (ciclo antigo) vale a estimada
+        taxa = pv.sobrevivencia_pela_colheita_pct(ciclo.quantidade_pos_larvas, ciclo.vendas)
+        if taxa is None:
+            taxa = sobrevivencia_vigente(ciclo.manejos_alimentares)
         populacao = 0
     else:
         taxa = sobrevivencia_vigente(ciclo.manejos_alimentares)
         populacao = pv.populacao_vigente(ciclo.quantidade_pos_larvas, taxa, ciclo.vendas)
-    biomassa = de.calcular_biomassa_kg(populacao, peso) if peso is not None else None
+    finalizado = ciclo.status == StatusCiclo.FINALIZADO
+    if finalizado:
+        biomassa = 0.0  # água vazia: não depende de biometria lançada
+    else:
+        biomassa = de.calcular_biomassa_kg(populacao, peso) if peso is not None else None
     preco = None
-    if peso is not None:
+    if peso is not None and not finalizado:  # sem camarão na água não há o que precificar
         tabela, regra = precos or precos_da_organizacao(db, ciclo.viveiro.organizacao_id, hoje)
         preco = de.buscar_preco_por_gramatura(peso, tabela, regra)
     return SituacaoAtual(peso, taxa, populacao, biomassa, preco)
@@ -150,7 +156,7 @@ def resumo_do_ciclo(
     tem_racao = racao_total > 0  # sem ração registrada, FCA 0 pareceria perfeito
     if finalizado:
         if ciclo.quantidade_pos_larvas:
-            sobrevivencia_final = pv.animais_vendidos_ate(vendas) / ciclo.quantidade_pos_larvas * 100
+            sobrevivencia_final = pv.sobrevivencia_pela_colheita_pct(ciclo.quantidade_pos_larvas, vendas)
         if biomassa_finais > 0:  # a última despesca final pode ter sido excluída por correção
             peso_final = sum(float(v.biomassa_kg) * float(v.peso_medio_g) for v in finais) / biomassa_finais
         if tem_racao:

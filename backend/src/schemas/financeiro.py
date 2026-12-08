@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from src.models.enums import StatusCiclo
+from src.schemas.rentabilidade import RentabilidadeCiclo
 from src.schemas.venda import VendaResponse
 
 
@@ -34,6 +35,8 @@ class FinanceiroCicloResponse(BaseModel):
     definitivo: bool
     usos_pendentes: int
     valores_recalculados_em: datetime | None
+    # ROA e ROE sobre o lucro operacional (realizado) e o lucro líquido informado
+    rentabilidade: RentabilidadeCiclo
 
 
 class EtapaHistorico(BaseModel):

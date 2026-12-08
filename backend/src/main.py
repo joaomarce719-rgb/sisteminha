@@ -22,6 +22,7 @@ from src.routers import (
     alertas,
     auditoria,
     auth,
+    bases_patrimoniais,
     biometrias,
     ciclos,
     custos,
@@ -92,6 +93,7 @@ app.include_router(usos_insumo.router)
 app.include_router(etapas_preparo.router)
 app.include_router(vendas.router)
 app.include_router(precos.router)
+app.include_router(bases_patrimoniais.router)
 app.include_router(simulacao.router)
 app.include_router(simulacao.global_router)
 app.include_router(modelo_ciclo.router)

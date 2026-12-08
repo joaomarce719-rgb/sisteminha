@@ -15,6 +15,15 @@ def animais_vendidos_ate(vendas: Iterable, ate: date | None = None) -> int:
     return sum(v.animais_estimados or 0 for v in vendas if ate is None or v.data_venda <= ate)
 
 
+def sobrevivencia_pela_colheita_pct(pos_larvas: int, vendas: Iterable) -> float | None:
+    """Sobrevivência de ciclo encerrado: animais vendidos ÷ pós-larvas; None sem vendas lançadas."""
+    vendidos = animais_vendidos_ate(vendas)
+    if not vendidos:
+        return None
+    # teto: os animais são estimados (kg ÷ peso médio) e um peso defasado passaria de 100%
+    return round(min(100.0, vendidos / pos_larvas * 100), 2)
+
+
 def biomassa_vendida_kg(vendas: Iterable) -> float:
     return sum(float(v.biomassa_kg or 0) for v in vendas)
 
