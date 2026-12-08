@@ -78,3 +78,8 @@ Camadas em `backend/src/`: `models/` (SQLAlchemy 2, `Mapped`) → `schemas/` (Py
 ## Testes E2E (TestSprite)
 
 `backend/testsprite_tests/` e `frontend/testsprite_tests/` contêm planos e scripts gerados pelo TestSprite (MCP). Os relatórios dessas pastas não são confiáveis como evidência: marcam como aprovadas funções que não existiam à época, e os scripts ainda usam o antigo `POST /ciclos/` com pós-larvas (agora só planeja).
+
+## Publicação
+
+- **API no Render** (plano gratuito): `render.yaml` na raiz (Blueprint). O build instala as dependências do `pyproject.toml` com `uv`; o start roda `alembic upgrade head` e o uvicorn. `DATABASE_URL` deve ser a URL do *Session pooler* do Supabase (o host direto só tem IPv6). A instância gratuita dorme após 15 min sem uso.
+- **Frontend no Cloudflare Workers** via OpenNext (`frontend/open-next.config.ts`, `frontend/wrangler.jsonc`; exige Next ≥ 16.4.5). `BACKEND_URL` é lida no build (rewrite do `next.config.ts`), então vai como variável de build. Teste local: `BACKEND_URL=... npm run preview`; publicação: `npm run deploy`. O `proxy.ts` roda como middleware Node, suporte ainda experimental no OpenNext.

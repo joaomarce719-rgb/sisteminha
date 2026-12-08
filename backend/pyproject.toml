@@ -17,6 +17,9 @@ dependencies = [
     "numpy>=1.26.0",
     "scipy>=1.14.0",
     "scikit-fuzzy>=0.5.0",
+    # scikit-fuzzy importa packaging (e networkx) sem declará-los como dependência
+    "packaging>=23.0",
+    "networkx>=3.0",
     "pandas>=2.2.0",
     "python-dotenv>=1.0.0",
     "email-validator>=2.2.0",

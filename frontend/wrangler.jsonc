@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Frontend no Cloudflare Workers (plano gratuito), via OpenNext.
+  // Endereço final: https://sisteminha.<sua-conta>.workers.dev
+  "name": "sisteminha",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Autorreferência exigida pelo OpenNext; o nome precisa ser igual ao "name" acima
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "sisteminha"
+    }
+  ]
+}
