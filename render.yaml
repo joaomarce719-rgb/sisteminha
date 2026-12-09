@@ -10,7 +10,7 @@ services:
     rootDir: backend
     # Ambiente virtual próprio (.venv-render): o Render roda o start com outro Python
     # (/opt/render/project/src/.venv), e o uv instalava no Python do sistema.
-    buildCommand: pip install uv && uv venv --clear --python-preference only-system .venv-render && uv pip install --python .venv-render/bin/python -r pyproject.toml
+    buildCommand: pip install uv && uv venv --clear .venv-render && uv pip install --python .venv-render/bin/python -r pyproject.toml
     # Aplica as migrações pendentes a cada deploy antes de subir a API
     startCommand: .venv-render/bin/python -m alembic upgrade head && .venv-render/bin/python -m uvicorn src.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /
