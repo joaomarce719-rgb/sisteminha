@@ -367,6 +367,14 @@ def aprovar_usuario(
     return user
 
 
+# Sem caracteres que se confundem na tela (I/l/1, O/0) nem símbolos: a senha é lida e digitada à mão.
+_ALFABETO_SENHA_TEMPORARIA = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
+
+
+def gerar_senha_temporaria(tamanho: int = 12) -> str:
+    return "".join(secrets.choice(_ALFABETO_SENHA_TEMPORARIA) for _ in range(tamanho))
+
+
 @router.post("/usuarios/{user_id}/resetar-senha")
 def resetar_senha(
     user_id: UUID,
@@ -379,7 +387,7 @@ def resetar_senha(
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     verificar_alvo_gerenciavel(user, _user)
 
-    senha_temporaria = secrets.token_urlsafe(9)
+    senha_temporaria = gerar_senha_temporaria()
     user.senha_hash = hash_password(senha_temporaria)
     db.add(user)
     db.flush()

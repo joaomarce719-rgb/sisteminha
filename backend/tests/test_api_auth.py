@@ -98,6 +98,8 @@ def test_reset_gera_senha_temporaria_aleatoria(client, gestor, login):
     r2 = client.post(f"/api/v1/admin/usuarios/{user_id}/resetar-senha", headers=gestor).json()
     assert r1["senha_temporaria"] != r2["senha_temporaria"]
     assert login(email, r2["senha_temporaria"])
+    # Sem caracteres que se confundem ao ler na tela
+    assert not set("Il1O0") & set(r1["senha_temporaria"] + r2["senha_temporaria"])
 
 
 def test_criar_usuario_exige_senha(client, gestor):
