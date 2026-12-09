@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Frontend no Cloudflare Workers (plano gratuito), via OpenNext.
-  // Endereço final: https://sisteminha.<sua-conta>.workers.dev
-  "name": "sisteminha",
+  // Endereço final: https://camarao-sad.sistemadegerenciamento.workers.dev
+  "name": "camarao-sad",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -14,7 +14,7 @@
     {
       // Autorreferência exigida pelo OpenNext; o nome precisa ser igual ao "name" acima
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "sisteminha"
+      "service": "camarao-sad"
     }
   ]
 }
