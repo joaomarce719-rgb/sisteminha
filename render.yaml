@@ -8,9 +8,11 @@ services:
     plan: free
     region: oregon # mesma região do Supabase (us-west-2)
     rootDir: backend
-    buildCommand: pip install uv && uv pip install -r pyproject.toml
+    # Ambiente virtual próprio (.venv-render): o Render roda o start com outro Python
+    # (/opt/render/project/src/.venv), e o uv instalava no Python do sistema.
+    buildCommand: pip install uv && uv venv --clear --python-preference only-system .venv-render && uv pip install --python .venv-render/bin/python -r pyproject.toml
     # Aplica as migrações pendentes a cada deploy antes de subir a API
-    startCommand: python -m alembic upgrade head && python -m uvicorn src.main:app --host 0.0.0.0 --port $PORT
+    startCommand: .venv-render/bin/python -m alembic upgrade head && .venv-render/bin/python -m uvicorn src.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /
     autoDeploy: true
     envVars:
