@@ -11,11 +11,13 @@ import { ciclosApi, viveirosApi, biometriasApi } from "@/lib/api";
 import { mensagemErro } from "@/lib/utils";
 import type { CicloProdutivo, Viveiro, Biometria } from "@/lib/types";
 import { StepperCounter } from "@/components/ui/stepper-counter";
+import { hojeLocal } from "@/components/ui/data-lancamento";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  // "AAAA-MM-DD" sem horário seria lido como UTC e apareceria no dia anterior
+  return new Date(`${d}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 }
 
 export default function BiometriaPage() {
@@ -28,10 +30,9 @@ export default function BiometriaPage() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
-  const [pesoMedioG, setPesoMedioG] = useState<number>(12.4);
-  const [quantidadeAmostrada, setQuantidadeAmostrada] = useState<number>(50);
-  const [uniformidadeNivel, setUniformidadeNivel] = useState<"alta" | "media" | "baixa">("alta");
-  const [dataMedicao, setDataMedicao] = useState(new Date().toISOString().split("T")[0]);
+  const [pesoTotalG, setPesoTotalG] = useState("");
+  const [quantidadeAmostrada, setQuantidadeAmostrada] = useState<number | null>(null);
+  const [uniformidadeNivel, setUniformidadeNivel] = useState<"alta" | "media" | "baixa" | null>(null);
   const [observacoes, setObservacoes] = useState("");
 
   useEffect(() => {
@@ -51,20 +52,31 @@ export default function BiometriaPage() {
 
   useEffect(() => {
     if (!selectedCiclo) return;
-    async function loadBio() {
-      try {
-        const bios = await biometriasApi.listar(selectedCiclo);
-        setBiometrias(bios);
-        if (bios.length > 0 && bios[0].peso_medio_g) {
-          setPesoMedioG(bios[0].peso_medio_g);
-        }
-      } catch {}
-    }
-    loadBio();
+    let atual = true;
+    biometriasApi
+      .listar(selectedCiclo)
+      .then((bios) => atual && setBiometrias(bios))
+      .catch(() => {});
+    return () => {
+      atual = false;
+    };
   }, [selectedCiclo]);
 
   const cicloAtual = ciclos.find((c) => c.id === selectedCiclo);
   const viveiroAtual = viveiros.find((v) => v.id === cicloAtual?.viveiro_id);
+
+  const pesoTotal = parseFloat(pesoTotalG);
+  const pesoMedioG = pesoTotal > 0 && quantidadeAmostrada ? pesoTotal / quantidadeAmostrada : null;
+  const pesoForaDaFaixa = pesoMedioG !== null && (pesoMedioG < 0.1 || pesoMedioG > 50);
+  // A API devolve em ordem de data crescente
+  const recentes = [...biometrias].reverse().slice(0, 5);
+
+  const limparAmostra = () => {
+    setPesoTotalG("");
+    setQuantidadeAmostrada(null);
+    setUniformidadeNivel(null);
+    setObservacoes("");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,24 +84,32 @@ export default function BiometriaPage() {
       setError("Selecione um viveiro com ciclo ativo.");
       return;
     }
+    if (pesoMedioG === null || quantidadeAmostrada === null) {
+      setError("Informe o peso total da amostra e quantos camarões foram pesados.");
+      return;
+    }
+    if (pesoForaDaFaixa) {
+      setError("Peso médio fora de 0,1 a 50 g: confira o peso total (em gramas) e a quantidade.");
+      return;
+    }
     setError("");
     setSuccess(false);
     setSubmitting(true);
 
-    const uniformidadePct = uniformidadeNivel === "alta" ? 90 : uniformidadeNivel === "media" ? 75 : 55;
+    const uniformidadePct = uniformidadeNivel && { alta: 90, media: 75, baixa: 55 }[uniformidadeNivel];
 
     try {
       await biometriasApi.criar(selectedCiclo, {
-        data_medicao: dataMedicao,
+        data_medicao: hojeLocal(),
         quantidade_amostrada: quantidadeAmostrada,
-        peso_medio_g: pesoMedioG,
+        peso_total_amostra_g: pesoTotal, // a API calcula o peso médio
         uniformidade_percentual: uniformidadePct,
         observacoes: observacoes || null,
       });
       setSuccess(true);
-      const bios = await biometriasApi.listar(selectedCiclo);
-      setBiometrias(bios);
-      setObservacoes("");
+      limparAmostra();
+      // Falha só ao recarregar a lista não pode parecer que a biometria não foi gravada
+      await biometriasApi.listar(selectedCiclo).then(setBiometrias).catch(() => {});
       setTimeout(() => setSuccess(false), 4000);
     } catch (err) {
       setError(mensagemErro(err, "Erro ao registrar biometria."));
@@ -146,7 +166,14 @@ export default function BiometriaPage() {
 
         <select
           value={selectedCiclo}
-          onChange={(e) => setSelectedCiclo(e.target.value)}
+          onChange={(e) => {
+            // A amostra de um viveiro não pode ser gravada em outro
+            limparAmostra();
+            setBiometrias([]);
+            setSuccess(false);
+            setError("");
+            setSelectedCiclo(e.target.value);
+          }}
           className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 focus:border-sky-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
         >
           {ciclos.map((c) => {
@@ -162,21 +189,6 @@ export default function BiometriaPage() {
 
       {/* ── Formulário Principal de Biometria ── */}
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Stepper para Peso Médio Amostrado */}
-        <StepperCounter
-          label="Peso Médio Amostrado"
-          unit="g"
-          value={pesoMedioG}
-          step={0.5}
-          min={0.1}
-          max={50.0}
-          onChange={(val) => setPesoMedioG(val)}
-          icon={Scale}
-          badge="Gramatura"
-          helperText="Ganho estimado de crescimento ativo"
-          quickAddOptions={[8.5, 10.0, 12.0, 14.5, 18.0]}
-        />
-
         {/* Stepper para Quantidade Amostrada (RF-007, RN-004 - Inspiração 113527.png) */}
         <StepperCounter
           label="Qtd. Amostrada"
@@ -190,6 +202,37 @@ export default function BiometriaPage() {
           helperText="Camarões pesados para aferição da média"
           quickAddOptions={[30, 50, 80, 100]}
         />
+
+        {/* Peso total da amostra e média calculada (RF-007) */}
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#151d2e]">
+          <label htmlFor="peso_total" className="text-sm font-bold text-slate-800 dark:text-slate-100">
+            Peso total da amostra (g)
+          </label>
+          <input
+            id="peso_total"
+            type="number"
+            min={0}
+            step="any"
+            inputMode="decimal"
+            value={pesoTotalG}
+            onChange={(e) => setPesoTotalG(e.target.value)}
+            placeholder="Leitura da balança, ex.: 600"
+            className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-lg font-bold text-slate-800 focus:border-sky-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
+          />
+
+          <div aria-live="polite" className="mt-3 border-t border-slate-100 pt-3 dark:border-white/5">
+            <p className="text-xs text-slate-500 dark:text-slate-400">Peso médio calculado</p>
+            <p className={`text-3xl font-extrabold tabular-nums ${pesoForaDaFaixa ? "text-red-600" : "text-slate-900 dark:text-white"}`}>
+              {pesoMedioG === null ? "—" : `${pesoMedioG.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} g`}
+            </p>
+            {recentes[0] && (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Última: {recentes[0].peso_medio_g.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} g em{" "}
+                {fmtDate(recentes[0].data_medicao)}
+              </p>
+            )}
+          </div>
+        </div>
 
         {/* Uniformidade do Lote (Pills Selecionáveis) */}
         <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#151d2e]">
@@ -316,11 +359,11 @@ export default function BiometriaPage() {
           Histórico Recente de Gramatura
         </h3>
 
-        {biometrias.length === 0 ? (
+        {recentes.length === 0 ? (
           <p className="text-xs text-slate-400 italic">Nenhuma biometria cadastrada neste ciclo.</p>
         ) : (
           <div className="space-y-2.5">
-            {biometrias.slice(0, 5).map((b) => (
+            {recentes.map((b) => (
               <div
                 key={b.id}
                 className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-xs dark:bg-white/5"

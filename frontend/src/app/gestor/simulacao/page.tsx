@@ -22,7 +22,7 @@ import {
   Legend,
 } from "recharts";
 import { ciclosApi, simulacaoApi, viveirosApi } from "@/lib/api";
-import { mensagemErro } from "@/lib/utils";
+import { fmtData, mensagemErro } from "@/lib/utils";
 import type { CicloProdutivo, Viveiro, SimulacaoResponse, SimulacaoComparativa } from "@/lib/types";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -194,7 +194,7 @@ export default function SimulacaoPage() {
                   >
                     {ciclos.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {getViveiroName(c.viveiro_id)} — Lote #{c.id.substring(0, 6)} (Povoamento: {new Date(c.data_povoamento).toLocaleDateString("pt-BR")})
+                        {getViveiroName(c.viveiro_id)} — Lote #{c.id.substring(0, 6)} (Povoamento: {fmtData(c.data_povoamento)})
                       </option>
                     ))}
                   </select>
