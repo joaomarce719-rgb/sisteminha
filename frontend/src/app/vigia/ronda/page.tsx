@@ -47,11 +47,12 @@ export default function RondaPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [dataHora, setDataHora] = useState(agoraLocalInput());
-  const [o2MgL, setO2MgL] = useState<number>(4.8);
-  const [tempC, setTempC] = useState<number>(28.5);
+  // Medições começam vazias: um valor pré-preenchido seria gravado sem ninguém medir
+  const [o2MgL, setO2MgL] = useState<number | null>(null);
+  const [tempC, setTempC] = useState<number | null>(null);
   const [comportamento, setComportamento] = useState("NORMAL_FUNDO");
-  const [aeradoresInstalados, setAeradoresInstalados] = useState<number>(4);
-  const [aeradoresLigados, setAeradoresLigados] = useState<number>(4);
+  const [instaladosEditado, setAeradoresInstalados] = useState<number | null>(null);
+  const [ligadosEditado, setAeradoresLigados] = useState<number | null>(null);
   const [fonteEnergia, setFonteEnergia] = useState("REDE_CONCESSIONARIA");
   const [falhaMecanica, setFalhaMecanica] = useState(false);
   const [detalhesFalha, setDetalhesFalha] = useState("");
@@ -74,25 +75,49 @@ export default function RondaPage() {
 
   useEffect(() => {
     if (!selectedCiclo) return;
-    async function loadRondas() {
-      try {
-        const data = await rondasApi.listarPorCiclo(selectedCiclo);
-        setRondas(data);
-      } catch {}
-    }
-    loadRondas();
+    let atual = true;
+    rondasApi
+      .listarPorCiclo(selectedCiclo)
+      .then((data) => atual && setRondas(data))
+      .catch(() => {});
+    return () => {
+      atual = false;
+    };
   }, [selectedCiclo]);
 
   const cicloAtual = ciclos.find((c) => c.id === selectedCiclo);
   const viveiroAtual = viveiros.find((v) => v.id === cicloAtual?.viveiro_id);
 
-  const isO2Emergencia = o2MgL < 2.5;
-  const isO2Alerta = o2MgL >= 2.5 && o2MgL < 4.0;
+  // O número de aeradores instalados vem da última ronda do viveiro (a lista chega em ordem decrescente)
+  const ultimaRonda = rondas[0]?.ciclo_id === selectedCiclo ? rondas[0] : undefined;
+  const aeradoresInstalados = instaladosEditado ?? ultimaRonda?.aeradores_instalados ?? 4;
+  const aeradoresLigados = Math.min(aeradoresInstalados, ligadosEditado ?? aeradoresInstalados);
+
+  const isO2Emergencia = o2MgL !== null && o2MgL < 2.5;
+  const isO2Alerta = o2MgL !== null && o2MgL >= 2.5 && o2MgL < 4.0;
+
+  // Nada de uma leitura pode passar para a próxima (nem para outro viveiro)
+  const limparLeitura = () => {
+    setO2MgL(null);
+    setTempC(null);
+    setAeradoresInstalados(null);
+    setAeradoresLigados(null);
+    setComportamento("NORMAL_FUNDO");
+    setFonteEnergia("REDE_CONCESSIONARIA");
+    setFalhaMecanica(false);
+    setDetalhesFalha("");
+    setObservacoes("");
+    setDataHora(agoraLocalInput());
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCiclo) {
       toast.error("Selecione um viveiro com ciclo ativo");
+      return;
+    }
+    if (o2MgL === null || tempC === null) {
+      toast.error("Falta medir", "Informe o oxigênio e a temperatura deste viveiro antes de gravar.");
       return;
     }
     setSubmitting(true);
@@ -118,12 +143,9 @@ export default function RondaPage() {
         toast.error(alerta.titulo, alerta.mensagem, 20000);
       }
 
-      const data = await rondasApi.listarPorCiclo(selectedCiclo);
-      setRondas(data);
-      setObservacoes("");
-      setDetalhesFalha("");
-      setFalhaMecanica(false);
-      setDataHora(agoraLocalInput());
+      limparLeitura();
+      // Falha só ao recarregar a lista não pode parecer que a ronda não foi gravada
+      await rondasApi.listarPorCiclo(selectedCiclo).then(setRondas).catch(() => {});
     } catch (err) {
       toast.error("Erro ao registrar ronda", mensagemErro(err, "Tente novamente"));
     } finally {
@@ -175,7 +197,10 @@ export default function RondaPage() {
 
         <select
           value={selectedCiclo}
-          onChange={(e) => setSelectedCiclo(e.target.value)}
+          onChange={(e) => {
+            limparLeitura();
+            setSelectedCiclo(e.target.value);
+          }}
           className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 focus:border-amber-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
         >
           {ciclos.map((c) => {
@@ -216,7 +241,7 @@ export default function RondaPage() {
           max={15.0}
           onChange={(val) => setO2MgL(val)}
           icon={Droplets}
-          badge={isO2Emergencia ? "EMERGÊNCIA" : isO2Alerta ? "ALERTA" : "NORMAL"}
+          badge={o2MgL === null ? "NÃO MEDIDO" : isO2Emergencia ? "EMERGÊNCIA" : isO2Alerta ? "ALERTA" : "NORMAL"}
           helperText="Medição no ponto central ou oposto ao aerador"
           quickAddOptions={[1.8, 2.5, 3.5, 4.5, 5.5]}
         />

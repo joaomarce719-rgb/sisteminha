@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { ciclosApi, viveirosApi, manejosApi } from "@/lib/api";
 import { mensagemErro } from "@/lib/utils";
+import { hojeLocal } from "@/components/ui/data-lancamento";
 import type { CicloProdutivo, Viveiro, RecomendacaoAlimentar, ManejoAlimentar } from "@/lib/types";
 import { StepperCounter } from "@/components/ui/stepper-counter";
 import { TrayRemnantSelector, type NivelSobra } from "@/components/ui/tray-remnant-selector";
@@ -24,14 +25,17 @@ import {
 } from "@/lib/confronto";
 
 // A tabela vale para o dia inteiro: sugere-se o que ainda falta lançar hoje
-function racaoParaOTrato(rec: RecomendacaoAlimentar): number {
-  const lancado = rec.racao_lancada_hoje_kg ?? 0;
-  const alvo = lancado > 0 ? rec.racao_diaria_sugerida_kg - lancado : rec.racao_diaria_sugerida_kg;
-  return Math.max(1, Math.round(alvo));
+function racaoParaOTrato(rec: RecomendacaoAlimentar): number | null {
+  const falta = rec.racao_diaria_sugerida_kg - (rec.racao_lancada_hoje_kg ?? 0);
+  return falta > 0 ? arredondarKg(falta) : null;
 }
 
+const arredondarKg = (kg: number) => Math.max(0.1, Math.round(kg * 10) / 10);
+const fmtKg = (kg: number) => kg.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  // "AAAA-MM-DD" sem horário seria lido como UTC e apareceria no dia anterior
+  return new Date(`${d}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 }
 
 export default function ManejoPage() {
@@ -45,10 +49,9 @@ export default function ManejoPage() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
-  const [racaoKg, setRacaoKg] = useState<number>(45);
+  const [racaoKg, setRacaoKg] = useState<number | null>(null);
   const [sobraNivel, setSobraNivel] = useState<NivelSobra>("SEM_SOBRA");
   const [mortos, setMortos] = useState("");
-  const [dataRegistro, setDataRegistro] = useState(new Date().toISOString().split("T")[0]);
 
   useEffect(() => {
     async function load() {
@@ -68,24 +71,33 @@ export default function ManejoPage() {
   // Load recomendacao + last manejos when ciclo changes
   useEffect(() => {
     if (!selectedCiclo) return;
+    let atual = true;
     async function loadCicloData() {
       try {
         const [rec, mans] = await Promise.all([
           manejosApi.recomendacao(selectedCiclo).catch(() => null),
           manejosApi.listar(selectedCiclo).catch(() => []),
         ]);
+        if (!atual) return;
         setRecomendacao(rec);
         setManejos(mans);
-        if (rec && rec.racao_diaria_sugerida_kg > 0) {
-          setRacaoKg(racaoParaOTrato(rec));
-        }
+        setRacaoKg(rec ? racaoParaOTrato(rec) : null);
       } catch { }
     }
     loadCicloData();
+    return () => {
+      atual = false;
+    };
   }, [selectedCiclo]);
 
   const cicloAtual = ciclos.find((c) => c.id === selectedCiclo);
   const viveiroAtual = viveiros.find((v) => v.id === cicloAtual?.viveiro_id);
+
+  // Atalhos do trato em fração do dia previsto para este viveiro (¼, ½ e o dia inteiro)
+  const previstoDia = recomendacao?.racao_diaria_sugerida_kg ?? 0;
+  const atalhosKg =
+    previstoDia > 0 ? [...new Set([0.25, 0.5, 1].map((f) => arredondarKg(previstoDia * f)))] : undefined;
+  const faltaHoje = recomendacao ? racaoParaOTrato(recomendacao) : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,18 +105,33 @@ export default function ManejoPage() {
       setError("Selecione um viveiro com ciclo ativo.");
       return;
     }
+    if (racaoKg === null) {
+      setError("Informe a ração deste trato.");
+      return;
+    }
+    const totalHoje = (recomendacao?.racao_lancada_hoje_kg ?? 0) + racaoKg;
+    if (
+      previstoDia > 0 &&
+      totalHoje > previstoDia * 1.5 &&
+      !window.confirm(
+        `Com este trato o viveiro recebe ${fmtKg(totalHoje)} kg hoje, e o previsto é ${fmtKg(previstoDia)} kg. Gravar mesmo assim?`
+      )
+    ) {
+      return;
+    }
     setError("");
     setSuccess(false);
     setSubmitting(true);
     try {
       await manejosApi.criar(selectedCiclo, {
-        data_registro: dataRegistro,
+        data_registro: hojeLocal(),
         quantidade_racao_kg: racaoKg,
         sobra_bandeja_nivel: sobraNivel,
         camaroes_mortos: mortos ? parseInt(mortos, 10) : null,
       });
       setSuccess(true);
       setMortos("");
+      setRacaoKg(null); // o próximo trato exige novo toque
       // Refresh
       const [rec, mans] = await Promise.all([
         manejosApi.recomendacao(selectedCiclo).catch(() => null),
@@ -163,7 +190,16 @@ export default function ManejoPage() {
 
         <select
           value={selectedCiclo}
-          onChange={(e) => setSelectedCiclo(e.target.value)}
+          onChange={(e) => {
+            // Nada do viveiro anterior pode ser gravado neste
+            setRecomendacao(null);
+            setManejos([]);
+            setRacaoKg(null);
+            setMortos("");
+            setSuccess(false);
+            setError("");
+            setSelectedCiclo(e.target.value);
+          }}
           className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 focus:border-sky-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
         >
           {ciclos.map((c) => {
@@ -195,15 +231,15 @@ export default function ManejoPage() {
                 Prescrição Clifford (1992)
               </span>
             </div>
-            <button
+            {faltaHoje !== null && <button
               type="button"
-              onClick={() => setRacaoKg(racaoParaOTrato(recomendacao))}
+              onClick={() => setRacaoKg(faltaHoje)}
               className="text-[11px] font-bold text-sky-700 underline hover:text-sky-900 dark:text-sky-300"
             >
               {(recomendacao.racao_lancada_hoje_kg ?? 0) > 0
-                ? `Aplicar o que falta hoje (${racaoParaOTrato(recomendacao)} kg)`
+                ? `Aplicar o que falta hoje (${fmtKg(faltaHoje)} kg)`
                 : "Aplicar sugerido"}
-            </button>
+            </button>}
           </div>
 
           <div className="mt-2.5 flex items-baseline justify-between">
@@ -288,14 +324,14 @@ export default function ManejoPage() {
           label="Ração a Distribuir no Trato"
           unit="kg"
           value={racaoKg}
-          step={5}
-          min={1}
+          step={0.5}
+          min={0.1}
           max={500}
           onChange={(val) => setRacaoKg(val)}
           icon={Utensils}
           badge="Por Trato"
           helperText="A tabela vale para o dia inteiro: os tratos do dia se somam"
-          quickAddOptions={[20, 35, 45, 60, 80]}
+          quickAddOptions={atalhosKg}
         />
 
         {/* Seletor de Sobras em Bandeja */}
@@ -370,7 +406,7 @@ export default function ManejoPage() {
           <p className="text-xs text-slate-400 italic">Nenhum manejo registrado para este ciclo ainda.</p>
         ) : (
           <div className="space-y-2.5">
-            {manejos.slice(0, 4).map((m) => (
+            {manejos.slice(-4).reverse().map((m) => (
               <div
                 key={m.id}
                 className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-xs dark:bg-white/5"

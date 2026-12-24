@@ -176,8 +176,11 @@ export default function DashboardPage() {
 
   const allMetricas = Object.values(metricas);
   const totalBiomassa = allMetricas.reduce((sum, m) => sum + (m.biomassa_atual_kg || 0), 0);
-  const totalReceita = allMetricas.reduce((sum, m) => sum + (m.receita_bruta_estimada_rs || 0), 0);
-  const totalCusto = allMetricas.reduce((sum, m) => sum + (m.custo_operacional_total_rs || 0), 0);
+  // Sem biometria ou preço não há receita: o custo desses viveiros também fica fora, para não derrubar o lucro
+  const comReceita = allMetricas.filter((m) => m.receita_bruta_estimada_rs != null);
+  const foraDaConta = viveirosComCiclo.length - comReceita.length;
+  const totalReceita = comReceita.reduce((sum, m) => sum + (m.receita_bruta_estimada_rs ?? 0), 0);
+  const totalCusto = comReceita.reduce((sum, m) => sum + (m.custo_operacional_total_rs ?? 0), 0);
   const totalLucro = totalReceita - totalCusto;
   const alertas = allMetricas.filter((m) => m.alerta_hiperdensidade).length;
 
@@ -244,7 +247,7 @@ export default function DashboardPage() {
 
         <MetricCard
           label="Receita Bruta Estimada"
-          value={`R$ ${(totalReceita / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k`}
+          value={comReceita.length ? `R$ ${(totalReceita / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` : "—"}
           accentColor="ocean"
           icon={DollarSign}
           badge={{
@@ -256,14 +259,19 @@ export default function DashboardPage() {
 
         <MetricCard
           label="Lucro Est. se Despescar Hoje"
-          value={`R$ ${(totalLucro / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k`}
+          value={comReceita.length ? `R$ ${(totalLucro / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` : "—"}
           accentColor={totalLucro >= 0 ? "emerald" : "coral"}
           icon={totalLucro >= 0 ? TrendingUp : TrendingDown}
           badge={{
-            text: totalLucro >= 0 ? "Margem positiva" : "Atenção a custos",
-            variant: totalLucro >= 0 ? "success" : "destructive",
+            text: !comReceita.length ? "Sem dados" : totalLucro >= 0 ? "Margem positiva" : "Atenção a custos",
+            variant: !comReceita.length ? "neutral" : totalLucro >= 0 ? "success" : "destructive",
           }}
-          subtitle={`Custos: R$ ${(totalCusto / 1000).toFixed(1)}k`}
+          subtitle={
+            `Custos: R$ ${(totalCusto / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` +
+            (foraDaConta > 0
+              ? ` · ${foraDaConta} ${foraDaConta === 1 ? "viveiro fora" : "viveiros fora"} da conta: falta biometria ou preço`
+              : "")
+          }
         />
 
         <MetricCard

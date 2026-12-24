@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 export interface StepperCounterProps {
   label: string;
   unit: string;
-  value: number;
+  /** null = ainda não informado: mostra "—" e desliga os botões de + e − */
+  value: number | null;
   step?: number;
   min?: number;
   max?: number;
@@ -32,19 +33,21 @@ export function StepperCounter({
   className,
 }: StepperCounterProps) {
   const [isEditing, setIsEditing] = React.useState(false);
-  const [inputValue, setInputValue] = React.useState(String(value));
+  const [inputValue, setInputValue] = React.useState(String(value ?? ""));
   const [valorAnterior, setValorAnterior] = React.useState(value);
   if (value !== valorAnterior) {
     setValorAnterior(value);
-    setInputValue(String(value));
+    setInputValue(String(value ?? ""));
   }
 
   const handleDecrement = (amount = step) => {
+    if (value === null) return;
     const next = Math.max(min, Number((value - amount).toFixed(2)));
     onChange(next);
   };
 
   const handleIncrement = (amount = step) => {
+    if (value === null) return;
     const next = Math.min(max, Number((value + amount).toFixed(2)));
     onChange(next);
   };
@@ -55,7 +58,7 @@ export function StepperCounter({
     if (!isNaN(parsed)) {
       onChange(Math.max(min, Math.min(max, parsed)));
     } else {
-      setInputValue(String(value));
+      setInputValue(String(value ?? ""));
     }
   };
 
@@ -91,7 +94,7 @@ export function StepperCounter({
         <button
           type="button"
           onClick={() => handleDecrement()}
-          disabled={value <= min}
+          disabled={value === null || value <= min}
           className="flex h-14 w-16 items-center justify-center rounded-xl bg-slate-100 text-slate-700 font-bold transition-all hover:bg-slate-200 active:scale-95 disabled:opacity-40 disabled:pointer-events-none dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
         >
           <span className="flex flex-col items-center text-xs leading-none">
@@ -108,6 +111,13 @@ export function StepperCounter({
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onBlur={handleBlur}
+              // Enter enviaria o formulário com o valor antigo: só confirma o número digitado
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
               autoFocus
               className="w-28 text-center text-3xl font-extrabold text-slate-900 border-b-2 border-ocean-500 focus:outline-none dark:text-white dark:bg-transparent"
             />
@@ -118,7 +128,7 @@ export function StepperCounter({
               className="group flex flex-col items-center"
             >
               <span className="text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums dark:text-white group-hover:text-ocean-500 transition-colors">
-                {value}
+                {value ?? "—"}
               </span>
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
                 {unit} (toque para digitar)
@@ -131,7 +141,7 @@ export function StepperCounter({
         <button
           type="button"
           onClick={() => handleIncrement()}
-          disabled={value >= max}
+          disabled={value === null || value >= max}
           className="flex h-14 w-16 items-center justify-center rounded-xl bg-gradient-to-r from-ocean-600 to-ocean-500 text-white font-bold shadow-md shadow-ocean-500/20 transition-all hover:from-ocean-500 hover:to-ocean-400 active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
         >
           <span className="flex flex-col items-center text-xs leading-none">

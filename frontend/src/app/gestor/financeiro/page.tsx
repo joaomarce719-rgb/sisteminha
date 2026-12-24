@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { hojeLocal } from "@/components/ui/data-lancamento";
 import {
   DollarSign,
   Plus,
@@ -221,7 +222,7 @@ export default function FinanceiroPage() {
   // Modals state
   const [showCustoModal, setShowCustoModal] = useState(false);
   const [custoForm, setCustoForm] = useState({
-    data_lancamento: new Date().toISOString().split("T")[0],
+    data_lancamento: hojeLocal(),
     categoria: "RACAO",
     fase: "CULTIVO" as FaseCusto,
     descricao: "",
@@ -322,7 +323,7 @@ export default function FinanceiroPage() {
       await refreshCustos();
       setShowCustoModal(false);
       setCustoForm({
-        data_lancamento: new Date().toISOString().split("T")[0],
+        data_lancamento: hojeLocal(),
         categoria: "RACAO",
         fase: "CULTIVO",
         descricao: "",
