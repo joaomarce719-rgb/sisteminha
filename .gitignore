@@ -20,3 +20,4 @@ backend/build/
 testsprite_tests/tmp/
 **/testsprite_tests/tmp/
 scratch/
+.venv-render/
