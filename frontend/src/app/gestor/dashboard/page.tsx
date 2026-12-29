@@ -14,7 +14,8 @@ import {
   ChevronRight,
   Plus,
 } from "lucide-react";
-import { viveirosApi, ciclosApi } from "@/lib/api";
+import { viveirosApi, ciclosApi, alertasApi, biometriasApi, manejosApi } from "@/lib/api";
+import { hojeLocal } from "@/components/ui/data-lancamento";
 import type { Viveiro, CicloProdutivo, MetricasAtuais } from "@/lib/types";
 import { MetricCard } from "@/components/ui/metric-card";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
@@ -128,11 +129,32 @@ function ViveiroActiveCard({
   );
 }
 
+// ── Precisa de atenção ──────────────────────────────
+// Mesmo limite do alert_engine (biometria atrasada > 15 dias); manejo: ração é diária.
+const LIMITE_BIOMETRIA_DIAS = 15;
+const LIMITE_MANEJO_DIAS = 2;
+
+interface Pendencia {
+  viveiroId: string;
+  viveiro: string;
+  texto: string;
+  grave: boolean;
+}
+
+function diasDesde(data: string, hoje: string): number {
+  return Math.round((Date.parse(hoje) - Date.parse(data.slice(0, 10))) / 86400000);
+}
+
+function ultimaData(datas: string[]): string | null {
+  return datas.length ? datas.map((d) => d.slice(0, 10)).sort().at(-1)! : null;
+}
+
 // ── Main Dashboard ──────────────────────────────────
 export default function DashboardPage() {
   const [viveiros, setViveiros] = useState<Viveiro[]>([]);
   const [ciclosAtivos, setCiclosAtivos] = useState<CicloProdutivo[]>([]);
   const [metricas, setMetricas] = useState<Record<string, MetricasAtuais>>({});
+  const [atencao, setAtencao] = useState<Pendencia[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -158,6 +180,44 @@ export default function DashboardPage() {
           })
         );
         setMetricas(metricasMap);
+
+        // Pendências: falha de uma consulta não vira aviso falso (fica de fora)
+        const hoje = hojeLocal();
+        const nomeDe = (id: string) => vivs.find((v) => v.id === id)?.identificacao ?? "Viveiro";
+        const abertos = await alertasApi.listar({ status_alerta: "ABERTO" }).catch(() => []);
+        const lista: Pendencia[] = abertos
+          .filter((a) => cycs.some((c) => c.id === a.ciclo_id))
+          .map((a) => ({
+            viveiroId: a.viveiro_id,
+            viveiro: a.viveiro_identificacao ?? nomeDe(a.viveiro_id),
+            texto: a.titulo,
+            grave: true,
+          }));
+        await Promise.all(
+          cycs.map(async (c: CicloProdutivo) => {
+            const [bios, mans] = await Promise.all([
+              biometriasApi.listar(c.id).catch(() => null),
+              manejosApi.listar(c.id).catch(() => null),
+            ]);
+            const dias = metricasMap[c.viveiro_id]?.dias_cultivo ?? 0;
+            const base = { viveiroId: c.viveiro_id, viveiro: nomeDe(c.viveiro_id), grave: false };
+            if (bios) {
+              const ult = ultimaData(bios.map((b) => b.data_medicao));
+              const sem = ult ? diasDesde(ult, hoje) : dias;
+              if (sem > LIMITE_BIOMETRIA_DIAS) {
+                lista.push({ ...base, texto: ult ? `Biometria há ${sem} dias` : `Sem biometria (${dias} dias de cultivo)` });
+              }
+            }
+            if (mans) {
+              const ult = ultimaData(mans.map((m) => m.data_registro));
+              const sem = ult ? diasDesde(ult, hoje) : dias;
+              if (sem >= LIMITE_MANEJO_DIAS) {
+                lista.push({ ...base, texto: ult ? `Sem manejo há ${sem} dias` : "Nenhum manejo lançado" });
+              }
+            }
+          })
+        );
+        setAtencao(lista);
       } catch {
       } finally {
         setLoading(false);
@@ -229,6 +289,39 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* ── Precisa de atenção: alertas abertos, biometria e manejo atrasados ── */}
+      {atencao.length > 0 && (
+        <Card className="border-amber-200 bg-amber-50/60 dark:border-amber-800/40 dark:bg-amber-950/20">
+          <CardHeader className="pb-2">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-amber-800 dark:text-amber-300">
+              <AlertTriangle className="w-4 h-4" />
+              Precisa de atenção ({atencao.length})
+            </h2>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <ul className="divide-y divide-amber-200/60 dark:divide-amber-800/30">
+              {atencao.map((p, i) => (
+                <li key={`${p.viveiroId}-${i}`}>
+                  <Link
+                    href={`/gestor/viveiros/${p.viveiroId}`}
+                    className="flex items-center justify-between gap-3 py-2 text-xs hover:text-sky-700"
+                  >
+                    <span>
+                      <strong className="text-slate-900 dark:text-white">{p.viveiro}</strong>
+                      <span className="text-slate-600 dark:text-slate-300"> · {p.texto}</span>
+                    </span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      {p.grave && <Badge variant="destructive">Alerta aberto</Badge>}
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── KPI Cards (Inspirados nas capturas 112821 e 112858) ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
