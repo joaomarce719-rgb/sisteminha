@@ -72,6 +72,24 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* ── Telefone ───────────────────────────────────── */
+:root {
+  --card-pad: 1.5rem;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --card-pad: 1rem;
+  }
+
+  /* Abaixo de 16px o Safari do iPhone amplia a página ao focar o campo */
+  input:not([inputmode]):not([class*="text-3xl"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* ── Modern Card ────────────────────────────────── */
 .glass-card {
   background: #ffffff;

@@ -61,7 +61,7 @@ export default function VigiaLayout({ children }: { children: React.ReactNode })
                 Painel do gestor
               </Link>
             )}
-            <div className="text-right">
+            <div className="text-right hidden sm:block">
               <p className="text-xs font-bold text-white">{user.nome}</p>
               <p className="text-[10px] text-slate-400">Plantão O₂</p>
             </div>
@@ -83,13 +83,13 @@ export default function VigiaLayout({ children }: { children: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-bold transition-all border-b-2 ${
+                className={`flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2 sm:py-2.5 text-center text-[11px] leading-tight sm:text-xs font-bold transition-all border-b-2 ${
                   isActive
                     ? "border-amber-400 text-amber-300 bg-white/5"
                     : "border-transparent text-slate-400 hover:text-white"
                 }`}
               >
-                <item.icon className="w-4 h-4" />
+                <item.icon className="w-4 h-4 shrink-0" />
                 {item.label}
               </Link>
             );

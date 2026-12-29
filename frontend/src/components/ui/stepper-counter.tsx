@@ -62,7 +62,7 @@ export function StepperCounter({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all dark:border-white/10 dark:bg-[#151d2e]",
+        "rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-sm transition-all dark:border-white/10 dark:bg-[#151d2e]",
         className
       )}
     >
@@ -92,7 +92,7 @@ export function StepperCounter({
           type="button"
           onClick={() => handleDecrement()}
           disabled={value <= min}
-          className="flex h-14 w-16 items-center justify-center rounded-xl bg-slate-100 text-slate-700 font-bold transition-all hover:bg-slate-200 active:scale-95 disabled:opacity-40 disabled:pointer-events-none dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+          className="flex h-14 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 font-bold transition-all hover:bg-slate-200 active:scale-95 disabled:opacity-40 disabled:pointer-events-none dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
         >
           <span className="flex flex-col items-center text-xs leading-none">
             <span className="text-base font-extrabold">-{step}</span>
@@ -132,7 +132,7 @@ export function StepperCounter({
           type="button"
           onClick={() => handleIncrement()}
           disabled={value >= max}
-          className="flex h-14 w-16 items-center justify-center rounded-xl bg-gradient-to-r from-ocean-600 to-ocean-500 text-white font-bold shadow-md shadow-ocean-500/20 transition-all hover:from-ocean-500 hover:to-ocean-400 active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
+          className="flex h-14 w-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-ocean-600 to-ocean-500 text-white font-bold shadow-md shadow-ocean-500/20 transition-all hover:from-ocean-500 hover:to-ocean-400 active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
         >
           <span className="flex flex-col items-center text-xs leading-none">
             <span className="text-base font-extrabold">+{step}</span>
@@ -143,18 +143,18 @@ export function StepperCounter({
 
       {/* Helper text or Quick options */}
       {(helperText || quickAddOptions) && (
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-white/5">
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-slate-100 pt-3 text-xs dark:border-white/5">
           {helperText && (
             <span className="text-slate-500 dark:text-slate-400">{helperText}</span>
           )}
           {quickAddOptions && (
-            <div className="flex gap-1.5 ml-auto">
+            <div className="flex flex-wrap gap-1.5 sm:ml-auto">
               {quickAddOptions.map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => onChange(opt)}
-                  className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+                  className="rounded-lg bg-slate-100 whitespace-nowrap px-2.5 py-2 sm:px-2 sm:py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
                 >
                   {opt} {unit}
                 </button>

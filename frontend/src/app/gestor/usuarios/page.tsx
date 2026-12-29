@@ -192,7 +192,7 @@ function CriarColaboradorDialog({
           />
         </div>
 
-        <div className="pt-2 flex gap-3">
+        <div className="pt-2 flex flex-wrap gap-3">
           <Button type="button" variant="outline" onClick={onClose} className="flex-1">
             Cancelar
           </Button>

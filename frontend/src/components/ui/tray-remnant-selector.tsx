@@ -48,7 +48,7 @@ export function TrayRemnantSelector({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#151d2e]",
+        "rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-sm dark:border-white/10 dark:bg-[#151d2e]",
         className
       )}
     >
@@ -65,7 +65,7 @@ export function TrayRemnantSelector({
         Verifique as bandejas de controle após a dispersão para calibrar os próximos tratos:
       </p>
 
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
         {options.map((opt) => {
           const isSelected = value === opt.id || (opt.id === "SOBRA_LEVE" && value === "SOBRA_MODERADA");
           const Icon = opt.icon;
@@ -76,7 +76,7 @@ export function TrayRemnantSelector({
               type="button"
               onClick={() => onChange(opt.id)}
               className={cn(
-                "relative flex flex-col items-center justify-between rounded-xl border-2 p-3 text-center transition-all active:scale-95",
+                "relative flex flex-col items-center justify-between rounded-xl border-2 p-2 sm:p-3 text-center transition-all active:scale-95",
                 isSelected
                   ? opt.activeColor
                   : "border-slate-200/80 bg-slate-50/50 text-slate-600 hover:border-slate-300 hover:bg-slate-100/50 dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10"

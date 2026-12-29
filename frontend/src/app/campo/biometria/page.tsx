@@ -204,39 +204,39 @@ export default function BiometriaPage() {
             <button
               type="button"
               onClick={() => setUniformidadeNivel("alta")}
-              className={`rounded-xl border-2 p-3 text-center transition-all ${
+              className={`min-w-0 rounded-xl border-2 px-1 py-3 sm:p-3 text-center transition-all ${
                 uniformidadeNivel === "alta"
                   ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-bold dark:bg-emerald-950/40 dark:text-emerald-300"
                   : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-400"
               }`}
             >
-              <div className="text-sm font-bold">Uniforme</div>
+              <div className="text-xs sm:text-sm font-bold">Uniforme</div>
               <div className="text-[10px] opacity-80 mt-0.5">&gt; 85%</div>
             </button>
 
             <button
               type="button"
               onClick={() => setUniformidadeNivel("media")}
-              className={`rounded-xl border-2 p-3 text-center transition-all ${
+              className={`min-w-0 rounded-xl border-2 px-1 py-3 sm:p-3 text-center transition-all ${
                 uniformidadeNivel === "media"
                   ? "border-amber-500 bg-amber-50 text-amber-900 font-bold dark:bg-amber-950/40 dark:text-amber-300"
                   : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-400"
               }`}
             >
-              <div className="text-sm font-bold">Média</div>
+              <div className="text-xs sm:text-sm font-bold">Média</div>
               <div className="text-[10px] opacity-80 mt-0.5">65 - 85%</div>
             </button>
 
             <button
               type="button"
               onClick={() => setUniformidadeNivel("baixa")}
-              className={`rounded-xl border-2 p-3 text-center transition-all ${
+              className={`min-w-0 rounded-xl border-2 px-1 py-3 sm:p-3 text-center transition-all ${
                 uniformidadeNivel === "baixa"
                   ? "border-red-500 bg-red-50 text-red-900 font-bold dark:bg-red-950/40 dark:text-red-300"
                   : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-400"
               }`}
             >
-              <div className="text-sm font-bold">Desuniforme</div>
+              <div className="text-xs sm:text-sm font-bold">Desuniforme</div>
               <div className="text-[10px] opacity-80 mt-0.5">&lt; 65%</div>
             </button>
           </div>

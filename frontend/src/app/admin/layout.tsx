@@ -44,13 +44,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       {/* Topbar Institucional do Superadmin */}
       <header className="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <div className="hidden min-[400px]:flex shrink-0 w-10 h-10 rounded-2xl bg-sky-500/10 border border-sky-500/25 items-center justify-center text-sky-400 shadow-sm">
               <Shield className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2">
                 <span className="font-extrabold text-sm sm:text-base text-white tracking-tight">
                   SAD Carcinicultura
                 </span>
@@ -58,13 +58,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   Superadmin
                 </Badge>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="hidden sm:block text-[11px] text-slate-400">
                 Painel de Governança, Fazendas & Gestores
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link
               href="/gestor/dashboard"
               className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 px-3 py-1.5 rounded-xl transition-all font-medium"
@@ -76,7 +76,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             <div className="h-6 w-px bg-slate-800 hidden sm:block" />
 
-            <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-sky-400">
                 {user.nome.charAt(0).toUpperCase()}
               </div>
@@ -91,15 +91,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               onClick={handleLogout}
               className="border-slate-800 bg-transparent text-slate-400 hover:text-red-400 hover:bg-red-500/10 hover:border-red-500/20 text-xs"
             >
-              <LogOut className="w-3.5 h-3.5 mr-1.5" />
-              Sair
+              <LogOut className="w-3.5 h-3.5 sm:mr-1.5" />
+              <span className="sr-only sm:not-sr-only">Sair</span>
             </Button>
           </div>
         </div>
       </header>
 
       {/* Conteúdo Principal */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         {children}
       </main>
 

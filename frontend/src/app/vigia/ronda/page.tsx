@@ -158,7 +158,7 @@ export default function RondaPage() {
           Ronda & Parâmetros de Água
         </h1>
         <p className="text-xs text-slate-300 mt-1">
-          Monitoramento crítico de oxigênio dissolvido ($O_2$), aeradores e sanidade.
+          Monitoramento crítico de oxigênio dissolvido (O₂), aeradores e sanidade.
         </p>
       </div>
 

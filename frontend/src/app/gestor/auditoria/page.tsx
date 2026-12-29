@@ -167,7 +167,38 @@ export default function AuditoriaPage() {
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            {/* No telefone, um cartão por evento: a tabela esconderia colunas */}
+            <ul className="md:hidden divide-y divide-slate-100 text-xs">
+              {logs.map((log) => (
+                <li key={log.id} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    {getActionBadge(log.acao)}
+                    <span className="text-slate-500">
+                      {new Date(log.created_at).toLocaleString("pt-BR")}
+                    </span>
+                  </div>
+                  <div className="flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-900">{log.usuario_nome || "Sistema"}</p>
+                      <p className="font-mono text-[11px] text-slate-500 break-all">
+                        {log.entidade} · {log.registro_id.slice(0, 8)}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedLog(log)}
+                      className="shrink-0 text-ocean-600 gap-1"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      Ver Diff
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <table className="hidden md:table w-full text-xs text-left">
               <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Data / Hora</th>

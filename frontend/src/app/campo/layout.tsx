@@ -56,7 +56,7 @@ export default function CampoLayout({ children }: { children: React.ReactNode })
 
           <div className="flex items-center gap-3">
             {user.role === "GESTOR" && (
-              <Link href="/gestor/dashboard" className="text-xs font-semibold text-emerald-300 hover:text-white">
+              <Link href="/gestor/dashboard" className="text-right text-xs font-semibold text-emerald-300 hover:text-white">
                 Painel do gestor
               </Link>
             )}
@@ -82,13 +82,13 @@ export default function CampoLayout({ children }: { children: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-bold transition-all border-b-2 ${
+                className={`flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2 sm:py-2.5 text-center text-[11px] leading-tight sm:text-xs font-bold transition-all border-b-2 ${
                   isActive
                     ? "border-emerald-400 text-emerald-300 bg-white/5"
                     : "border-transparent text-slate-400 hover:text-white"
                 }`}
               >
-                <item.icon className="w-4 h-4" />
+                <item.icon className="w-4 h-4 shrink-0" />
                 {item.label}
               </Link>
             );

@@ -247,7 +247,7 @@ function VendaForm({ cicloId, venda, onSalvo, onCancelar }: VendaFormProps) {
         />
       </div>
 
-      <div className="pt-2 flex justify-end gap-2">
+      <div className="pt-2 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancelar}>
           Cancelar
         </Button>
@@ -318,11 +318,11 @@ export function VendasCiclo({ cicloId, onAlterado }: { cicloId: string; onAltera
             {vendas.map((v) => (
               <li key={v.id} className="py-3 flex items-start justify-between gap-3 text-xs">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="font-semibold text-slate-800 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <div className="font-semibold text-slate-800 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span>{fmtData(v.data_venda)}</span>
                     <Badge variant={v.tipo === "DESPESCA_FINAL" ? "success" : "info"}>{TIPOS_VENDA[v.tipo]}</Badge>
                     {v.retroativo && <Badge variant="warning">retroativo</Badge>}
-                  </p>
+                  </div>
                   <p className="text-slate-600 tabular-nums">
                     {fmtQtd(v.biomassa_kg)} kg · {fmtQtd(v.peso_medio_g)} g ·{" "}
                     {v.animais_estimados.toLocaleString("pt-BR")} animais · {fmtMoney(v.preco_kg)}/kg ·{" "}

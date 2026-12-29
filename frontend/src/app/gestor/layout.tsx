@@ -73,7 +73,7 @@ export default function GestorLayout({ children }: { children: React.ReactNode }
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-[#0c1427] border-r border-slate-800/80 flex flex-col transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-dvh w-72 max-w-[85vw] bg-[#0c1427] border-r border-slate-800/80 flex flex-col transition-transform duration-300 lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -88,7 +88,8 @@ export default function GestorLayout({ children }: { children: React.ReactNode }
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="ml-auto lg:hidden text-slate-400 hover:text-white"
+            aria-label="Fechar menu"
+            className="ml-auto lg:hidden p-2 text-slate-400 hover:text-white"
           >
             <X className="w-5 h-5" />
           </button>
@@ -148,10 +149,11 @@ export default function GestorLayout({ children }: { children: React.ReactNode }
       {/* Main Content Area com fundo limpo enterprise */}
       <main className="flex-1 min-w-0 bg-[#f8fafc]">
         {/* Top bar (mobile) */}
-        <div className="lg:hidden sticky top-0 z-30 flex items-center gap-3 p-4 bg-white/95 backdrop-blur-lg border-b border-slate-200">
+        <div className="lg:hidden sticky top-0 z-30 flex items-center gap-2 px-3 py-2 bg-white/95 backdrop-blur-lg border-b border-slate-200">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-xl hover:bg-slate-100"
+            aria-label="Abrir menu"
+            className="p-2.5 rounded-xl hover:bg-slate-100"
           >
             <Menu className="w-5 h-5 text-slate-700" />
           </button>

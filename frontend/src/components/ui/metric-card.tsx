@@ -64,48 +64,52 @@ export function MetricCard({
   return (
     <div
       className={cn(
-        "relative rounded-2xl bg-white p-5 shadow-sm border border-slate-200/80 transition-all hover:shadow-md dark:bg-[#151d2e] dark:border-white/10",
+        "relative rounded-2xl bg-white p-4 sm:p-5 shadow-sm border border-slate-200/80 transition-all hover:shadow-md dark:bg-[#151d2e] dark:border-white/10",
         accentStyles[chosenAccent] || accentStyles.ocean,
         className
       )}
       {...props}
     >
-      <div className="flex items-start justify-between">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            {effectiveLabel}
-          </span>
-          <div className="mt-2 flex items-baseline gap-1">
-            <span className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-              {value}
-            </span>
-            {unit && (
-              <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">
-                {unit}
-              </span>
-            )}
-          </div>
-          {subtitle && (
-            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-              {subtitle}
-            </p>
-          )}
-        </div>
+      <div className="flex items-start justify-between gap-2">
+        <span className="min-w-0 text-[11px] sm:text-xs font-semibold uppercase sm:tracking-wider text-slate-500 dark:text-slate-400">
+          {effectiveLabel}
+        </span>
 
         {Icon && (
           <div
             className={cn(
-              "flex h-11 w-11 items-center justify-center rounded-xl border",
+              "flex h-8 w-8 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border",
               iconBgStyles[chosenAccent] || iconBgStyles.ocean
             )}
           >
-            <Icon className="h-5 w-5" />
+            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
         )}
       </div>
 
+      <div className="mt-2 sm:-mt-3 flex flex-wrap items-baseline gap-x-1">
+        <span className="text-xl sm:text-2xl font-black tracking-tight break-words text-slate-900 dark:text-white">
+          {value}
+        </span>
+        {unit && (
+          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">
+            {unit}
+          </span>
+        )}
+      </div>
+      {subtitle && (
+        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+          {subtitle}
+        </p>
+      )}
+
       {/* Rodapé: Badge ou Tendência */}
-      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-white/5">
+      <div
+        className={cn(
+          "mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-white/5",
+          !trend && !badge && "max-sm:hidden"
+        )}
+      >
         {trend && (
           <span
             className={cn(

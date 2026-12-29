@@ -264,7 +264,7 @@ export function UsoInsumoForm({
         </div>
       )}
 
-      <div className="pt-2 flex justify-end gap-2">
+      <div className="pt-2 flex flex-wrap justify-end gap-2">
         {onCancelar && (
           <Button type="button" variant="outline" onClick={onCancelar}>
             Cancelar

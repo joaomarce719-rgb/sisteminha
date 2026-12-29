@@ -276,10 +276,10 @@ export default function InsumosPage() {
         {/* ── Compras do insumo selecionado ── */}
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-base flex items-center gap-2 min-w-0">
                 <Receipt className="w-4 h-4 text-sky-600 shrink-0" />
-                <span className="truncate">{selecionado ? `Compras de ${selecionado.nome}` : "Compras"}</span>
+                <span className="leading-snug">{selecionado ? `Compras de ${selecionado.nome}` : "Compras"}</span>
               </CardTitle>
               {selecionado && (
                 <Button size="sm" onClick={() => abrirCompra(null)}>
@@ -403,7 +403,7 @@ export default function InsumosPage() {
               </select>
             </div>
           </div>
-          <div className="pt-2 flex justify-end gap-2">
+          <div className="pt-2 flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setInsumoAberto(false)}>
               Cancelar
             </Button>
@@ -484,7 +484,7 @@ export default function InsumosPage() {
               className="mt-1"
             />
           </div>
-          <div className="pt-2 flex justify-end gap-2">
+          <div className="pt-2 flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setCompraAberta(false)}>
               Cancelar
             </Button>

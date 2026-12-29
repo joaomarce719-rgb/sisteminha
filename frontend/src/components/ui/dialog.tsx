@@ -39,7 +39,7 @@ export function Dialog({
       {/* Modal Dialog Content */}
       <div
         className={cn(
-          "relative z-50 w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-in dark:bg-[#151d2e] dark:border-white/10 dark:text-white",
+          "relative z-50 w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 sm:p-6 shadow-2xl border border-slate-200 animate-in dark:bg-[#151d2e] dark:border-white/10 dark:text-white",
           className
         )}
       >
@@ -57,7 +57,7 @@ export function Dialog({
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/5 dark:hover:text-white transition-colors"
+            className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/5 dark:hover:text-white transition-colors"
           >
             <X className="h-5 w-5" />
           </button>

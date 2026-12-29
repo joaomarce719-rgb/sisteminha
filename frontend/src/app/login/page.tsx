@@ -331,9 +331,9 @@ export default function LoginPage() {
                   >
                     <span className="flex items-center gap-2">
                       <UserCheck className="w-3.5 h-3.5 text-sky-600" />
-                      Entrar como Gestor (Visão Executiva)
+                      Entrar como Gestor
                     </span>
-                    <span className="text-[10px] text-slate-400 font-normal">Painel Total</span>
+                    <span className="hidden sm:inline text-[10px] text-slate-400 font-normal">Painel Total</span>
                   </Button>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -345,7 +345,7 @@ export default function LoginPage() {
                       className="justify-between border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 transition-all text-xs font-semibold"
                     >
                       <span>Operador Campo</span>
-                      <span className="text-[10px] text-slate-400">Trato</span>
+                      <span className="hidden sm:inline text-[10px] text-slate-400">Trato</span>
                     </Button>
 
                     <Button
@@ -356,7 +356,7 @@ export default function LoginPage() {
                       className="justify-between border-slate-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300 transition-all text-xs font-semibold"
                     >
                       <span>Vigia Noturno</span>
-                      <span className="text-[10px] text-slate-400">Ronda O₂</span>
+                      <span className="hidden sm:inline text-[10px] text-slate-400">Ronda O₂</span>
                     </Button>
                   </div>
                 </div>
