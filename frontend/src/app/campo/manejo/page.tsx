@@ -132,6 +132,7 @@ export default function ManejoPage() {
       setSuccess(true);
       setMortos("");
       setRacaoKg(null); // o próximo trato exige novo toque
+      setSobraNivel("SEM_SOBRA");
       // Refresh
       const [rec, mans] = await Promise.all([
         manejosApi.recomendacao(selectedCiclo).catch(() => null),
@@ -196,6 +197,7 @@ export default function ManejoPage() {
             setManejos([]);
             setRacaoKg(null);
             setMortos("");
+            setSobraNivel("SEM_SOBRA");
             setSuccess(false);
             setError("");
             setSelectedCiclo(e.target.value);
