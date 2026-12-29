@@ -29,7 +29,7 @@ const RISCO: Record<CategoriaRisco, { rotulo: string; variante: "success" | "war
   MEDIO: { rotulo: "Risco médio", variante: "warning" },
   ALTO: { rotulo: "Risco alto", variante: "destructive" },
 };
-const FONTE = { ajustado: "ajustado às biometrias", literatura: "de literatura (poucos dados)" };
+const FONTE = { ajustado: "ajustado às biometrias", literatura: "com valores padrão provisórios" };
 const TOOLTIP = { backgroundColor: "#ffffff", borderRadius: "12px", border: "1px solid #e2e8f0" };
 const num = (v: number, casas = 2) => v.toLocaleString("pt-BR", { maximumFractionDigits: casas });
 

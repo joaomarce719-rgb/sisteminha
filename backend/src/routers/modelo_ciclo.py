@@ -86,9 +86,12 @@ def _premissas_fonte(c) -> list[str]:
             "o ajuste às biometrias não convergiu" if c.pontos_crescimento >= MIN_PONTOS_AJUSTE
             else f"{c.pontos_crescimento} biometria(s); o ajuste pede {MIN_PONTOS_AJUSTE}"
         )
-        p.append(f"Crescimento com parâmetros de literatura ({motivo}).")
+        p.append(f"Crescimento com parâmetros padrão provisórios, sem referência bibliográfica ({motivo}).")
     if c.survival.fonte == FONTE_LITERATURA:
-        p.append("Sobrevivência com parâmetros de literatura (menos de 3 estimativas na série).")
+        p.append(
+            "Sobrevivência com parâmetros padrão provisórios, sem referência bibliográfica "
+            "(menos de 3 estimativas na série)."
+        )
     return p
 
 
