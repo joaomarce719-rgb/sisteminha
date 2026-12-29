@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import {
   Moon,
@@ -131,24 +132,11 @@ export default function PainelNoturnoPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ocean-600 mb-1">
-            <Moon className="w-4 h-4" />
-            Vigia Noturno & Telemetria
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Painel Noturno de Monitoramento
-          </h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            Registro de rondas das últimas 12 horas — supervisão de oxigênio e aeração
-          </p>
-        </div>
-
+      <PageHeader titulo="Painel noturno" descricao="Oxigênio e aeradores nas rondas das últimas 12 horas.">
         <Badge variant={totalAlertas > 0 ? "destructive" : "success"} className="text-xs px-3 py-1">
           {totalAlertas > 0 ? `${totalAlertas} Ocorrências Críticas` : "Parâmetros Estáveis"}
         </Badge>
-      </div>
+      </PageHeader>
 
       {/* Cards de Métricas Rápidas */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">

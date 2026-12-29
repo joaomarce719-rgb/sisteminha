@@ -19,23 +19,45 @@ import {
   ShieldCheck,
   Utensils,
   Package,
+  Activity,
+  ClipboardList,
 } from "lucide-react";
 import { clearToken, isSuperadmin } from "@/lib/api";
 import { useSessao } from "@/lib/sessao";
 
-const NAV_ITEMS = [
-  { href: "/gestor/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/gestor/viveiros", label: "Viveiros & Ciclos", icon: Shell },
-  { href: "/gestor/simulacao", label: "Simulador ΔV", icon: TrendingUp },
-  { href: "/gestor/financeiro", label: "Financeiro", icon: DollarSign },
-  { href: "/gestor/insumos", label: "Insumos", icon: Package },
-  { href: "/gestor/tabelas-alimentares", label: "Tabelas Alimentares", icon: Utensils },
-  { href: "/gestor/painel-noturno", label: "Painel Noturno", icon: Moon },
-  { href: "/campo/manejo", label: "Registro de Campo", icon: Utensils },
-  { href: "/vigia/ronda", label: "Ronda Noturna", icon: Moon },
-  { href: "/gestor/auditoria", label: "Auditoria", icon: ShieldCheck },
-  { href: "/gestor/usuarios", label: "Operadores da Fazenda", icon: Users },
-  { href: "/admin", label: "Painel Superadmin", icon: Shield },
+const NAV_GRUPOS = [
+  {
+    titulo: "Produção",
+    itens: [
+      { href: "/gestor/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/gestor/viveiros", label: "Viveiros & Ciclos", icon: Shell },
+      { href: "/gestor/simulacao", label: "Simulador ΔV", icon: TrendingUp },
+    ],
+  },
+  {
+    titulo: "Gestão",
+    itens: [
+      { href: "/gestor/financeiro", label: "Financeiro", icon: DollarSign },
+      { href: "/gestor/insumos", label: "Insumos", icon: Package },
+      { href: "/gestor/tabelas-alimentares", label: "Tabelas Alimentares", icon: Utensils },
+    ],
+  },
+  {
+    titulo: "Operação",
+    itens: [
+      { href: "/campo/hoje", label: "Registro de Campo", icon: ClipboardList },
+      { href: "/vigia/ronda", label: "Ronda Noturna", icon: Moon },
+      { href: "/gestor/painel-noturno", label: "Painel Noturno", icon: Activity },
+    ],
+  },
+  {
+    titulo: "Administração",
+    itens: [
+      { href: "/gestor/usuarios", label: "Equipe", icon: Users },
+      { href: "/gestor/auditoria", label: "Auditoria", icon: ShieldCheck },
+      { href: "/admin", label: "Painel Superadmin", icon: Shield },
+    ],
+  },
 ];
 
 export default function GestorLayout({ children }: { children: React.ReactNode }) {
@@ -78,7 +100,7 @@ export default function GestorLayout({ children }: { children: React.ReactNode }
         }`}
       >
         {/* Logo */}
-        <div className="p-6 flex items-center gap-3 border-b border-slate-800">
+        <div className="px-5 py-4 flex items-center gap-3 border-b border-slate-800">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-ocean-500 to-sky-400 flex items-center justify-center shadow-lg shadow-ocean-500/20">
             <Shell className="w-5 h-5 text-white" />
           </div>
@@ -96,31 +118,35 @@ export default function GestorLayout({ children }: { children: React.ReactNode }
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
-          {NAV_ITEMS.filter((item) => {
-            if (item.href === "/admin") {
-              return isSuperadmin(user);
-            }
-            return true;
-          }).map((item) => {
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
-                  isActive
-                    ? "bg-sky-500/15 text-sky-400 border border-sky-500/30 shadow-sm"
-                    : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
-                }`}
-              >
-                <item.icon className="w-5 h-5" />
-                {item.label}
-                {isActive && <ChevronRight className="w-4 h-4 ml-auto text-sky-400" />}
-              </Link>
-            );
-          })}
+        <nav className="flex-1 p-3 space-y-3 overflow-y-auto">
+          {NAV_GRUPOS.map((grupo) => (
+            <div key={grupo.titulo}>
+              <p className="px-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                {grupo.titulo}
+              </p>
+              {grupo.itens
+                .filter((item) => item.href !== "/admin" || isSuperadmin(user))
+                .map((item) => {
+                  const isActive = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setSidebarOpen(false)}
+                      className={`flex items-center gap-3 px-4 py-2.5 lg:py-2 rounded-xl text-sm font-semibold transition-all ${
+                        isActive
+                          ? "bg-sky-500/15 text-sky-400"
+                          : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
+                      }`}
+                    >
+                      <item.icon className="w-4 h-4 shrink-0" />
+                      {item.label}
+                      {isActive && <ChevronRight className="w-4 h-4 ml-auto text-sky-400" />}
+                    </Link>
+                  );
+                })}
+            </div>
+          ))}
         </nav>
 
         {/* User */}

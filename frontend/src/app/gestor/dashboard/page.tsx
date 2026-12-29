@@ -1,5 +1,8 @@
 "use client";
 
+import { GraficoCrescimento, type SerieCrescimento } from "@/components/dashboard/grafico-crescimento";
+import { LIMITE_BIOMETRIA_DIAS, LIMITE_MANEJO_DIAS, diasDesde, ultimaData } from "@/lib/pendencias";
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -130,23 +133,11 @@ function ViveiroActiveCard({
 }
 
 // ── Precisa de atenção ──────────────────────────────
-// Mesmo limite do alert_engine (biometria atrasada > 15 dias); manejo: ração é diária.
-const LIMITE_BIOMETRIA_DIAS = 15;
-const LIMITE_MANEJO_DIAS = 2;
-
 interface Pendencia {
   viveiroId: string;
   viveiro: string;
   texto: string;
   grave: boolean;
-}
-
-function diasDesde(data: string, hoje: string): number {
-  return Math.round((Date.parse(hoje) - Date.parse(data.slice(0, 10))) / 86400000);
-}
-
-function ultimaData(datas: string[]): string | null {
-  return datas.length ? datas.map((d) => d.slice(0, 10)).sort().at(-1)! : null;
 }
 
 // ── Main Dashboard ──────────────────────────────────
@@ -155,6 +146,7 @@ export default function DashboardPage() {
   const [ciclosAtivos, setCiclosAtivos] = useState<CicloProdutivo[]>([]);
   const [metricas, setMetricas] = useState<Record<string, MetricasAtuais>>({});
   const [atencao, setAtencao] = useState<Pendencia[]>([]);
+  const [series, setSeries] = useState<SerieCrescimento[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -193,6 +185,7 @@ export default function DashboardPage() {
             texto: a.titulo,
             grave: true,
           }));
+        const curvas: SerieCrescimento[] = [];
         await Promise.all(
           cycs.map(async (c: CicloProdutivo) => {
             const [bios, mans] = await Promise.all([
@@ -202,6 +195,7 @@ export default function DashboardPage() {
             const dias = metricasMap[c.viveiro_id]?.dias_cultivo ?? 0;
             const base = { viveiroId: c.viveiro_id, viveiro: nomeDe(c.viveiro_id), grave: false };
             if (bios) {
+              curvas.push({ id: c.id, viveiro: base.viveiro, povoamento: c.data_povoamento, medicoes: bios });
               const ult = ultimaData(bios.map((b) => b.data_medicao));
               const sem = ult ? diasDesde(ult, hoje) : dias;
               if (sem > LIMITE_BIOMETRIA_DIAS) {
@@ -218,6 +212,7 @@ export default function DashboardPage() {
           })
         );
         setAtencao(lista);
+        setSeries(curvas.sort((a, b) => a.viveiro.localeCompare(b.viveiro, "pt-BR")));
       } catch {
       } finally {
         setLoading(false);
@@ -253,29 +248,10 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* ── Page Header Inspirado no Layout do Gestor ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-white/10">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Fazenda de Carcinicultura
-            </span>
-            <span className="h-1 w-1 rounded-full bg-slate-300" />
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              Vale do Jaguaribe
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight dark:text-white">
-            Painel Executivo da Fazenda
-          </h1>
-          <p className="text-slate-500 text-xs mt-1 dark:text-slate-400">
-            Monitoramento bioeconômico em tempo real de biomassa, custos e projeção de receita.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link href="/gestor/simulacao">
+      <PageHeader titulo="Dashboard" descricao="Biomassa, custos e lucro dos viveiros em produção.">
+        <Link href="/gestor/simulacao">
             <Button variant="outline" size="sm">
               <TrendingUp className="w-4 h-4 text-sky-600" />
               Simulador ΔV
@@ -287,8 +263,7 @@ export default function DashboardPage() {
               Novo Ciclo / Viveiro
             </Button>
           </Link>
-        </div>
-      </div>
+      </PageHeader>
 
       {/* ── Precisa de atenção: alertas abertos, biometria e manejo atrasados ── */}
       {atencao.length > 0 && (
@@ -368,7 +343,7 @@ export default function DashboardPage() {
         />
 
         <MetricCard
-          label="Alertas Zootécnicos"
+          label="Alertas de Densidade"
           value={alertas}
           accentColor={alertas > 0 ? "coral" : "slate"}
           icon={AlertTriangle}
@@ -376,9 +351,11 @@ export default function DashboardPage() {
             text: alertas > 0 ? "Revisar densidade" : "Condições ideais",
             variant: alertas > 0 ? "destructive" : "neutral",
           }}
-          subtitle={alertas > 0 ? "Densidade > 50 cam/m²" : "Sem anomalias"}
+          subtitle={alertas > 0 ? "Densidade > 50 cam/m²" : "Nenhum viveiro acima de 50 cam/m²"}
         />
       </div>
+
+      <GraficoCrescimento series={series} />
 
       {/* ── Viveiros com Ciclo Ativo ── */}
       <div>

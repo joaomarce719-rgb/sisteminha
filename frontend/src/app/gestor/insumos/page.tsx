@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import { Loader2, Package, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
 import { insumosApi } from "@/lib/api";
@@ -197,18 +198,11 @@ export default function InsumosPage() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Módulo Econômico</span>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Insumos e Compras</h1>
-          <p className="text-slate-500 text-xs mt-1">
-            O preço médio de cada insumo é ponderado pelas compras: cada uso no ciclo vira custo por esse preço.
-          </p>
-        </div>
+      <PageHeader titulo="Insumos" descricao="Cada uso no ciclo vira custo pelo preço médio das compras.">
         <Button onClick={abrirNovoInsumo} size="sm">
           <Plus className="w-4 h-4" /> Novo insumo
         </Button>
-      </div>
+      </PageHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-6 items-start">
         {/* ── Lista de insumos ── */}

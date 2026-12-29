@@ -1,7 +1,8 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
-import { Loader2, Sprout } from "lucide-react";
+import { Loader2, } from "lucide-react";
 import { ciclosApi, viveirosApi } from "@/lib/api";
 import { mensagemErro } from "@/lib/utils";
 import type { CicloProdutivo, Viveiro } from "@/lib/types";
@@ -46,19 +47,7 @@ export default function PreparoCampoPage() {
 
   return (
     <div className="max-w-xl mx-auto space-y-5 pb-12">
-      <div className="rounded-3xl bg-gradient-to-br from-[#0c1527] to-[#152238] p-6 text-white shadow-xl border border-white/10">
-        <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border mb-3 bg-emerald-500/20 text-emerald-300 border-emerald-500/30">
-          <span className="h-2 w-2 rounded-full animate-pulse bg-emerald-400" />
-          Módulo de Campo
-        </div>
-        <h1 className="text-2xl font-black tracking-tight flex items-center gap-2.5">
-          <Sprout className="h-6 w-6 text-emerald-400" />
-          Preparo do Viveiro
-        </h1>
-        <p className="text-xs text-slate-300 mt-1">
-          Marque a situação de cada etapa antes do povoamento e registre os insumos aplicados nelas.
-        </p>
-      </div>
+      <PageHeader titulo="Preparo do viveiro" descricao="Marque cada etapa antes do povoamento." />
 
       {ciclos.length === 0 ? (
         <p className="rounded-2xl border border-slate-200/90 bg-white p-5 text-center text-xs text-slate-500 shadow-sm">

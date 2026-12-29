@@ -1,8 +1,8 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import {
-  ShieldCheck,
   Loader2,
   Eye,
   FileText,
@@ -67,21 +67,7 @@ export default function AuditoriaPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <ShieldCheck className="w-7 h-7 text-ocean-600" />
-            Trilha de Auditoria (RF-027)
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Registro imutável de eventos críticos com rastreabilidade completa e diff de dados antes/depois
-          </p>
-          {!loading && (
-            <p className="text-xs text-slate-400 mt-1">
-              Exibindo {logs.length} de {total} eventos
-            </p>
-          )}
-        </div>
+      <PageHeader titulo="Auditoria" descricao={loading ? "Quem fez o quê, e quando." : `Quem fez o quê, e quando. Exibindo ${logs.length} de ${total} eventos.`}>
         <Button
           variant="outline"
           size="sm"
@@ -90,9 +76,9 @@ export default function AuditoriaPage() {
           className="border-slate-300 text-slate-700"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
-          Atualizar Trilha
+          Atualizar
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Barra de Filtros */}
       <div className="flex flex-wrap items-center gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
@@ -191,7 +177,7 @@ export default function AuditoriaPage() {
                       className="shrink-0 text-ocean-600 gap-1"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      Ver Diff
+                      Ver alterações
                     </Button>
                   </div>
                 </li>
@@ -206,7 +192,7 @@ export default function AuditoriaPage() {
                   <th className="py-3 px-4">Ação</th>
                   <th className="py-3 px-4">Entidade</th>
                   <th className="py-3 px-4">ID do Registro</th>
-                  <th className="py-3 px-4 text-center">Diff / Dados</th>
+                  <th className="py-3 px-4 text-center">Alterações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -240,7 +226,7 @@ export default function AuditoriaPage() {
                         className="h-7 text-xs text-ocean-600 hover:text-ocean-700 hover:bg-ocean-50 gap-1"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        Ver Diff
+                        Ver alterações
                       </Button>
                     </td>
                   </tr>

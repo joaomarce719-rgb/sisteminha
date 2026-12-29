@@ -1,7 +1,8 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
-import { Loader2, Package } from "lucide-react";
+import { Loader2, } from "lucide-react";
 import { ciclosApi, viveirosApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { CicloProdutivo, Viveiro } from "@/lib/types";
@@ -11,16 +12,10 @@ import { UsoInsumoForm } from "@/components/insumos/uso-insumo-form";
 
 const TEMA = {
   CAMPO: {
-    etiqueta: "Módulo de Campo",
-    pilula: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
-    ponto: "bg-emerald-400",
     carregando: "text-emerald-500",
     texto: "Registre o produto aplicado no viveiro. O estoque e o custo do ciclo são atualizados com o seu lançamento.",
   },
   VIGIA: {
-    etiqueta: "Vigia Noturno",
-    pilula: "bg-amber-500/20 text-amber-300 border-amber-500/30",
-    ponto: "bg-amber-400",
     carregando: "text-amber-500",
     texto: "Aplicou algum produto na ronda? Registre aqui para o estoque e o custo do ciclo ficarem corretos.",
   },
@@ -65,17 +60,7 @@ export function PaginaInsumosOperador({ perfil }: { perfil: keyof typeof TEMA })
 
   return (
     <div className="max-w-xl mx-auto space-y-5 pb-12">
-      <div className="rounded-3xl bg-gradient-to-br from-[#0c1527] to-[#152238] p-6 text-white shadow-xl border border-white/10">
-        <div className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border mb-3", tema.pilula)}>
-          <span className={cn("h-2 w-2 rounded-full animate-pulse", tema.ponto)} />
-          {tema.etiqueta}
-        </div>
-        <h1 className="text-2xl font-black tracking-tight flex items-center gap-2.5">
-          <Package className="h-6 w-6 text-sky-400" />
-          Uso de Insumos
-        </h1>
-        <p className="text-xs text-slate-300 mt-1">{tema.texto}</p>
-      </div>
+      <PageHeader titulo="Uso de insumos" descricao={tema.texto} />
 
       {ciclos.length === 0 ? (
         <p className="rounded-2xl border border-slate-200/90 bg-white p-5 text-center text-xs text-slate-500 shadow-sm">

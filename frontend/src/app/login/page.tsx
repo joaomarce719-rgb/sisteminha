@@ -46,7 +46,7 @@ export default function LoginPage() {
   const handleRedirect = (role: string) => {
     let dest = "/gestor/dashboard";
     if (role === "CAMPO") {
-      dest = "/campo/manejo";
+      dest = "/campo/hoje";
     } else if (role === "VIGIA") {
       dest = "/vigia/ronda";
     } else if (role === "GESTOR") {

@@ -1,8 +1,8 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import {
-  Moon,
   Loader2,
   AlertTriangle,
   CheckCircle2,
@@ -163,26 +163,8 @@ export default function RondaPage() {
 
   return (
     <div className="max-w-xl mx-auto space-y-5 pb-12">
-      {/* ── Top Header Card (Inspirado nas Imagens de Ronda/Vigia) ── */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#0c1527] to-[#1a253a] p-6 text-white shadow-xl border border-white/10">
-        <div className="flex items-center justify-between mb-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300 border border-amber-500/30">
-            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-            Vigia Noturno
-          </div>
-          <span className="text-xs text-slate-400 font-medium">
-            Turno Noturno
-          </span>
-        </div>
-
-        <h1 className="text-2xl font-black tracking-tight flex items-center gap-2.5">
-          <Moon className="h-6 w-6 text-amber-400" />
-          Ronda & Parâmetros de Água
-        </h1>
-        <p className="text-xs text-slate-300 mt-1">
-          Monitoramento crítico de oxigênio dissolvido (O₂), aeradores e sanidade.
-        </p>
-      </div>
+      {/* Cabeçalho */}
+      <PageHeader titulo="Ronda noturna" descricao="Oxigênio, temperatura, aeradores e comportamento." />
 
       {/* ── Seletor de Viveiro ── */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#151d2e]">

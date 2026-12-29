@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import {
   Users,
@@ -151,7 +152,7 @@ function CriarColaboradorDialog({
         </div>
 
         <div>
-          <Label>Função Operacional (RBAC da Fazenda) *</Label>
+          <Label>Função *</Label>
           <div className="grid grid-cols-2 gap-3 mt-1.5">
             {(["CAMPO", "VIGIA"] as const).map((r) => {
               const cfg = ROLE_CONFIG[r];
@@ -312,20 +313,7 @@ export default function OperadoresPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Header da Tela */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-700 mb-1">
-            <Users className="w-4 h-4" />
-            Operação de Campo • Gestão de Equipe
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Operadores & Vigias da Fazenda
-          </h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            Cadastro de colaboradores operacionais para biometrias, alimentação e rondas
-          </p>
-        </div>
-
+      <PageHeader titulo="Equipe" descricao="Operadores de campo e vigias da fazenda.">
         <Button
           onClick={() => setShowModal(true)}
           className="bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow-md shadow-slate-900/10 text-xs"
@@ -333,7 +321,7 @@ export default function OperadoresPage() {
           <Plus className="w-4 h-4 mr-1.5" />
           Novo Colaborador
         </Button>
-      </div>
+      </PageHeader>
 
       {codigoFazenda && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
