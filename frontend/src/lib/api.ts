@@ -355,6 +355,8 @@ export const biometriasApi = {
   listar: (cicloId: string) => apiFetch<Biometria[]>(`/ciclos/${cicloId}/biometrias/`),
   criar: (cicloId: string, data: Payload) =>
     apiFetch<Biometria>(`/ciclos/${cicloId}/biometrias/`, { method: "POST", body: JSON.stringify(data) }),
+  // A API só expõe a exclusão pela rota global (somente GESTOR)
+  excluir: (id: string) => apiFetch<void>(`/biometrias/${id}`, { method: "DELETE" }),
 };
 
 // ── Manejos ───────────────────────────────────────────
@@ -367,6 +369,7 @@ export const manejosApi = {
     }),
   recomendacao: (cicloId: string) =>
     apiFetch<RecomendacaoAlimentar>(`/ciclos/${cicloId}/manejos-alimentares/recomendacao`),
+  excluir: (id: string) => apiFetch<void>(`/manejos/${id}`, { method: "DELETE" }),
 };
 
 // ── Custos ─────────────────────────────────────────────
@@ -375,6 +378,7 @@ export const custosApi = {
   criar: (cicloId: string, data: Payload) =>
     apiFetch<CustoOperacional>(`/ciclos/${cicloId}/custos/`, { method: "POST", body: JSON.stringify(data) }),
   resumo: (cicloId: string) => apiFetch<CustoResumo[]>(`/ciclos/${cicloId}/custos/resumo`),
+  excluir: (id: string) => apiFetch<void>(`/custos/${id}`, { method: "DELETE" }),
   exportarCsv: (cicloId: string) =>
     downloadFile(`/ciclos/${cicloId}/custos/exportar-csv`, `custos_ciclo_${cicloId.slice(0, 8)}.csv`),
 };

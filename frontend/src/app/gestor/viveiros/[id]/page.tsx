@@ -54,6 +54,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MetricCard } from "@/components/ui/metric-card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { BotaoExcluir } from "@/components/ui/botao-excluir";
 import { AbaInsumosCiclo } from "@/components/insumos/aba-insumos-ciclo";
 import { fmtData, fmtMoney, fmtQtd } from "@/components/insumos/lista-usos-insumo";
 import { VendasCiclo, useVendasCiclo } from "@/components/viveiro/vendas-ciclo";
@@ -602,6 +603,21 @@ export default function ViveiroDetalhePage() {
     }
   };
 
+  const excluirLancamento = async (
+    pergunta: string,
+    excluir: () => Promise<unknown>,
+    sucesso: string
+  ) => {
+    if (!window.confirm(pergunta)) return;
+    try {
+      await excluir();
+      toast.success(sucesso, "A exclusão ficou registrada na auditoria.");
+      loadData();
+    } catch (err) {
+      toast.error("Não foi possível excluir", mensagemErro(err, "Tente novamente"));
+    }
+  };
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -1103,6 +1119,16 @@ export default function ViveiroDetalhePage() {
                               {bio.uniformidade_percentual}% Uniforme
                             </Badge>
                           )}
+                          <BotaoExcluir
+                            rotulo="Excluir biometria"
+                            onClick={() =>
+                              excluirLancamento(
+                                `Excluir a biometria de ${fmtData(bio.data_medicao)} (${bio.peso_medio_g.toFixed(2)} g)? A projeção de crescimento passa a ignorá-la.`,
+                                () => biometriasApi.excluir(bio.id),
+                                "Biometria excluída"
+                              )
+                            }
+                          />
                         </div>
                       </div>
                     ))}
@@ -1202,6 +1228,16 @@ export default function ViveiroDetalhePage() {
                             >
                               {sobraObj?.label || m.sobra_bandeja_nivel}
                             </Badge>
+                            <BotaoExcluir
+                              rotulo="Excluir manejo"
+                              onClick={() =>
+                                excluirLancamento(
+                                  `Excluir o manejo de ${fmtData(m.data_registro)} (${m.quantidade_racao_kg.toFixed(1)} kg)? O consumo e a FCA são recalculados sem ele.`,
+                                  () => manejosApi.excluir(m.id),
+                                  "Manejo excluído"
+                                )
+                              }
+                            />
                           </div>
                         </div>
                       );
