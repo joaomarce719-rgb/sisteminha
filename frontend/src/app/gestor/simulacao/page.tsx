@@ -22,7 +22,7 @@ import {
   Legend,
 } from "recharts";
 import { ciclosApi, simulacaoApi, viveirosApi } from "@/lib/api";
-import { mensagemErro } from "@/lib/utils";
+import { fmtData, mensagemErro } from "@/lib/utils";
 import type { CicloProdutivo, Viveiro, SimulacaoResponse, SimulacaoComparativa } from "@/lib/types";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -194,7 +194,7 @@ export default function SimulacaoPage() {
                   >
                     {ciclos.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {getViveiroName(c.viveiro_id)} — Lote #{c.id.substring(0, 6)} (Povoamento: {new Date(c.data_povoamento).toLocaleDateString("pt-BR")})
+                        {getViveiroName(c.viveiro_id)} — Lote #{c.id.substring(0, 6)} (Povoamento: {fmtData(c.data_povoamento)})
                       </option>
                     ))}
                   </select>
@@ -218,17 +218,15 @@ export default function SimulacaoPage() {
                   )}
                 </Button>
               </div>
+              <p className="mt-3 text-[11px] text-slate-400">
+                A receita sai da{" "}
+                <a href="#tabela-precos" className="font-semibold text-sky-600 hover:underline">
+                  tabela de preços
+                </a>
+                , no fim da página.
+              </p>
             </CardContent>
           </Card>
-
-          {/* ── Tabela de preços: a simulação depende dela para calcular a receita ── */}
-          <TabelaPrecosCard
-            pesoAtualG={pesoAtual}
-            onAlterado={() => {
-              setResult(null);
-              setCustomResult(null);
-            }}
-          />
 
           {/* ── Card de Decisão Executiva em Destaque ── */}
           {result && (
@@ -550,6 +548,17 @@ export default function SimulacaoPage() {
               )}
             </CardContent>
           </Card>
+
+          {/* ── Tabela de preços: a simulação depende dela para calcular a receita ── */}
+          <div id="tabela-precos" className="scroll-mt-4">
+            <TabelaPrecosCard
+              pesoAtualG={pesoAtual}
+              onAlterado={() => {
+                setResult(null);
+                setCustomResult(null);
+              }}
+            />
+          </div>
         </>
       )}
     </div>

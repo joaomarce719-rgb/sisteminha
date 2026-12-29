@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { hojeLocal } from "@/components/ui/data-lancamento";
 import {
   DollarSign,
   Plus,
@@ -21,6 +22,7 @@ import { ciclosApi, custosApi, viveirosApi } from "@/lib/api";
 import { mensagemErro, ROTULO_CATEGORIA, ROTULO_STATUS_CICLO } from "@/lib/utils";
 import type { CicloProdutivo, Viveiro, CustoOperacional, CustoResumo, FaseCusto, FinanceiroCiclo } from "@/lib/types";
 import { Dialog } from "@/components/ui/dialog";
+import { BotaoExcluir } from "@/components/ui/botao-excluir";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -221,7 +223,7 @@ export default function FinanceiroPage() {
   // Modals state
   const [showCustoModal, setShowCustoModal] = useState(false);
   const [custoForm, setCustoForm] = useState({
-    data_lancamento: new Date().toISOString().split("T")[0],
+    data_lancamento: hojeLocal(),
     categoria: "RACAO",
     fase: "CULTIVO" as FaseCusto,
     descricao: "",
@@ -322,7 +324,7 @@ export default function FinanceiroPage() {
       await refreshCustos();
       setShowCustoModal(false);
       setCustoForm({
-        data_lancamento: new Date().toISOString().split("T")[0],
+        data_lancamento: hojeLocal(),
         categoria: "RACAO",
         fase: "CULTIVO",
         descricao: "",
@@ -332,6 +334,17 @@ export default function FinanceiroPage() {
       toast.error("Erro ao lançar custo", mensagemErro(err, "Tente novamente"));
     } finally {
       setCustoSubmitting(false);
+    }
+  };
+
+  const excluirCusto = async (c: CustoOperacional) => {
+    if (!window.confirm(`Excluir a despesa "${c.descricao}" de ${fmtData(c.data_lancamento)} (${fmtMoney(c.valor_rs)})? Não dá para desfazer.`)) return;
+    try {
+      await custosApi.excluir(c.id);
+      toast.success("Despesa excluída", "A exclusão ficou registrada na auditoria.");
+      await refreshCustos();
+    } catch (err) {
+      toast.error("Não foi possível excluir", mensagemErro(err, "Tente novamente"));
     }
   };
 
@@ -588,6 +601,8 @@ export default function FinanceiroPage() {
                         <span className="font-black text-slate-900 tabular-nums text-sm">
                           {fmtMoney(c.valor_rs)}
                         </span>
+
+                        <BotaoExcluir rotulo="Excluir despesa" onClick={() => excluirCusto(c)} />
                       </div>
                     ))}
                   </div>

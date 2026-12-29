@@ -54,6 +54,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MetricCard } from "@/components/ui/metric-card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { BotaoExcluir } from "@/components/ui/botao-excluir";
 import { AbaInsumosCiclo } from "@/components/insumos/aba-insumos-ciclo";
 import { fmtData, fmtMoney, fmtQtd } from "@/components/insumos/lista-usos-insumo";
 import { VendasCiclo, useVendasCiclo } from "@/components/viveiro/vendas-ciclo";
@@ -76,7 +77,7 @@ function BiometriaDialog({
   cicloId: string;
 }) {
   const [form, setForm] = useState({
-    data_medicao: new Date().toISOString().split("T")[0],
+    data_medicao: hojeLocal(),
     quantidade_amostrada: "50",
     peso_medio_g: "",
     uniformidade_percentual: "",
@@ -105,7 +106,7 @@ function BiometriaDialog({
       );
       onCreated();
       onClose();
-      setForm({ data_medicao: new Date().toISOString().split("T")[0], quantidade_amostrada: "50", peso_medio_g: "", uniformidade_percentual: "", observacoes: "" });
+      setForm({ data_medicao: hojeLocal(), quantidade_amostrada: "50", peso_medio_g: "", uniformidade_percentual: "", observacoes: "" });
     } catch (err) {
       setError(mensagemErro(err, "Erro ao registrar biometria"));
       toast.error("Erro na biometria", mensagemErro(err, "Verifique os valores"));
@@ -230,7 +231,7 @@ function ManejoDialog({
   recomendacao: RecomendacaoAlimentar | null;
 }) {
   const [form, setForm] = useState({
-    data_registro: new Date().toISOString().split("T")[0],
+    data_registro: hojeLocal(),
     quantidade_racao_kg: recomendacao ? recomendacao.racao_diaria_sugerida_kg.toString() : "",
     sobra_bandeja_nivel: "SEM_SOBRA",
   });
@@ -266,7 +267,7 @@ function ManejoDialog({
       onCreated();
       onClose();
       setForm({
-        data_registro: new Date().toISOString().split("T")[0],
+        data_registro: hojeLocal(),
         quantidade_racao_kg: "",
         sobra_bandeja_nivel: "SEM_SOBRA",
       });
@@ -395,6 +396,9 @@ function EncerrarCicloDialog({
   const biomassaFinal = finais.reduce((soma, v) => soma + v.biomassa_kg, 0);
   const receitaFinal = finais.reduce((soma, v) => soma + v.valor_total_rs, 0);
   const dataUltimaFinal = finais.reduce((maior, v) => (v.data_venda > maior ? v.data_venda : maior), "");
+  const receitaDoCiclo =
+    (vendas ?? []).reduce((soma, v) => soma + v.valor_total_rs, 0) +
+    (temFinal ? 0 : parseFloat(form.receita_real_rs) || 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -479,7 +483,7 @@ function EncerrarCicloDialog({
             </div>
 
             <div>
-              <Label htmlFor="biomassa_colhida">Biomassa Real Colhida (kg) *</Label>
+              <Label htmlFor="biomassa_colhida">Kg desta despesca *</Label>
               <Input
                 id="biomassa_colhida"
                 required
@@ -496,7 +500,7 @@ function EncerrarCicloDialog({
             </div>
 
             <div>
-              <Label htmlFor="receita_real">Receita Total Realizada (R$) *</Label>
+              <Label htmlFor="receita_real">Valor recebido nesta despesca (R$) *</Label>
               <Input
                 id="receita_real"
                 required
@@ -514,9 +518,12 @@ function EncerrarCicloDialog({
           </>
         )}
 
-        <p className="text-xs text-slate-500">
-          A receita do ciclo é a soma de todas as vendas lançadas (desbastes e despesca final).
-        </p>
+        {vendas !== null && (
+          <p className="text-xs text-slate-500">
+            Receita total do ciclo: <strong>{fmtMoney(receitaDoCiclo)}</strong> (soma das vendas: desbastes e despesca
+            final).
+          </p>
+        )}
 
         <div className="pt-2 flex flex-wrap gap-3">
           <Button type="button" variant="outline" onClick={onClose} className="flex-1">
@@ -569,6 +576,13 @@ export default function ViveiroDetalhePage() {
 
   const handlePausarCiclo = async () => {
     if (!cicloAtivo) return;
+    if (
+      !window.confirm(
+        "Pausar este ciclo? Enquanto estiver pausado ele some das telas de campo e vigia e não recebe biometrias, rondas nem simulação."
+      )
+    ) {
+      return;
+    }
     try {
       await ciclosApi.pausar(cicloAtivo.id);
       toast.success("Ciclo pausado", "O ciclo produtivo foi colocado em pausa.");
@@ -586,6 +600,21 @@ export default function ViveiroDetalhePage() {
       loadData();
     } catch (err) {
       toast.error("Erro ao retomar ciclo", mensagemErro(err, "Tente novamente"));
+    }
+  };
+
+  const excluirLancamento = async (
+    pergunta: string,
+    excluir: () => Promise<unknown>,
+    sucesso: string
+  ) => {
+    if (!window.confirm(pergunta)) return;
+    try {
+      await excluir();
+      toast.success(sucesso, "A exclusão ficou registrada na auditoria.");
+      loadData();
+    } catch (err) {
+      toast.error("Não foi possível excluir", mensagemErro(err, "Tente novamente"));
     }
   };
 
@@ -758,7 +787,7 @@ export default function ViveiroDetalhePage() {
                   variant="outline"
                   size="sm"
                   onClick={handlePausarCiclo}
-                  className="border-amber-300 text-amber-700 hover:bg-amber-50"
+                  className="sm:ml-6 border-amber-300 text-amber-700 hover:bg-amber-50"
                 >
                   <Pause className="w-4 h-4 mr-2" />
                   Pausar
@@ -1090,6 +1119,16 @@ export default function ViveiroDetalhePage() {
                               {bio.uniformidade_percentual}% Uniforme
                             </Badge>
                           )}
+                          <BotaoExcluir
+                            rotulo="Excluir biometria"
+                            onClick={() =>
+                              excluirLancamento(
+                                `Excluir a biometria de ${fmtData(bio.data_medicao)} (${bio.peso_medio_g.toFixed(2)} g)? A projeção de crescimento passa a ignorá-la.`,
+                                () => biometriasApi.excluir(bio.id),
+                                "Biometria excluída"
+                              )
+                            }
+                          />
                         </div>
                       </div>
                     ))}
@@ -1189,6 +1228,16 @@ export default function ViveiroDetalhePage() {
                             >
                               {sobraObj?.label || m.sobra_bandeja_nivel}
                             </Badge>
+                            <BotaoExcluir
+                              rotulo="Excluir manejo"
+                              onClick={() =>
+                                excluirLancamento(
+                                  `Excluir o manejo de ${fmtData(m.data_registro)} (${m.quantidade_racao_kg.toFixed(1)} kg)? O consumo e a FCA são recalculados sem ele.`,
+                                  () => manejosApi.excluir(m.id),
+                                  "Manejo excluído"
+                                )
+                              }
+                            />
                           </div>
                         </div>
                       );
