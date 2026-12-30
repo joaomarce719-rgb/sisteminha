@@ -27,7 +27,8 @@ export default function PreparoCampoPage() {
         const [vivs, cycs] = await Promise.all([viveirosApi.listar(), ciclosApi.listar({ status_filtro: "PLANEJADO" })]);
         setViveiros(vivs);
         setCiclos(cycs);
-        if (cycs.length > 0) setCicloId(cycs[0].id);
+        const pedido = new URLSearchParams(window.location.search).get("ciclo");
+        if (cycs.length > 0) setCicloId((cycs.find((c) => c.id === pedido) ?? cycs[0]).id);
       } catch (err) {
         toast.error("Erro ao carregar o preparo", mensagemErro(err, "Tente recarregar a página"));
       } finally {

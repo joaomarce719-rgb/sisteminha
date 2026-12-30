@@ -18,6 +18,8 @@ interface Tarefa {
   titulo: string;
   detalhe: string;
   feita: boolean;
+  /** Sem check verde: a tarefa sai das pendentes, mas pode faltar mais um lançamento no dia. */
+  semCheck?: boolean;
   icon: typeof Utensils;
 }
 
@@ -54,14 +56,16 @@ export default function HojePage() {
               manejosApi.listar(c.id),
               biometriasApi.listar(c.id),
             ]);
-            const manejoHoje = manejos.some((m) => m.data_registro.slice(0, 10) === hoje);
+            const tratos = manejos.filter((m) => m.data_registro.slice(0, 10) === hoje).length;
             const lista: Tarefa[] = [
               {
                 chave: `m-${c.id}`,
                 href: `/campo/manejo?ciclo=${c.id}`,
                 titulo: `Ração · ${nome(c)}`,
-                detalhe: manejoHoje ? "Já há lançamento hoje" : "Nenhum lançamento hoje",
-                feita: manejoHoje,
+                detalhe:
+                  tratos === 0 ? "Nenhum lançamento hoje" : `${tratos} lançamento${tratos > 1 ? "s" : ""} hoje`,
+                feita: tratos > 0,
+                semCheck: true,
                 icon: Utensils,
               },
             ];
@@ -85,7 +89,7 @@ export default function HojePage() {
           ...porCiclo.flat(),
           ...planejados.map((c) => ({
             chave: `p-${c.id}`,
-            href: "/campo/preparo",
+            href: `/campo/preparo?ciclo=${c.id}`,
             titulo: `Preparo · ${nome(c)}`,
             detalhe: `Povoamento previsto para ${c.data_povoamento.split("-").reverse().join("/")}`,
             feita: false,
@@ -163,10 +167,10 @@ export default function HojePage() {
             {ordenadas.map((t) => (
               <li key={t.chave}>
                 <Link href={t.href} className="flex items-center gap-3 p-4">
-                  {t.feita ? (
+                  {t.feita && !t.semCheck ? (
                     <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
                   ) : (
-                    <t.icon className="h-5 w-5 shrink-0 text-amber-600" />
+                    <t.icon className={cn("h-5 w-5 shrink-0", t.feita ? "text-slate-400" : "text-amber-600")} />
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold text-slate-900">{t.titulo}</span>
