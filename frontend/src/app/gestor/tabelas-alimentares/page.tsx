@@ -1,8 +1,8 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import {
-  Utensils,
   Plus,
   CheckCircle2,
   Loader2,
@@ -131,16 +131,7 @@ export default function TabelasAlimentaresPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <Utensils className="w-7 h-7 text-emerald-600" />
-            Tabelas Alimentares (RF-010)
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Parametrização e versionamento de curvas de arraçoamento baseadas em biomassa e peso médio
-          </p>
-        </div>
+      <PageHeader titulo="Tabelas alimentares" descricao="Quanto de ração dar conforme o peso do camarão.">
         <Button
           onClick={() => setModalOpen(true)}
           className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm font-semibold"
@@ -148,17 +139,17 @@ export default function TabelasAlimentaresPage() {
           <Plus className="w-4 h-4 mr-2" />
           Nova Tabela / Versão
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Nota Explicativa */}
       <div className="bg-ocean-50 border border-ocean-200/80 rounded-2xl p-4 flex items-start gap-3">
         <Info className="w-5 h-5 text-ocean-600 shrink-0 mt-0.5" />
         <div className="text-xs text-ocean-950 space-y-1">
-          <p className="font-semibold">Critério 5 & Clifford (1992)</p>
+          <p className="font-semibold">Como a ração é calculada</p>
           <p className="text-ocean-800 leading-relaxed">
-            O algoritmo de recomendação diária calcula a taxa de alimentação a partir de interpolação linear dos
-            pontos calibrados. A tabela de <strong>Clifford (1992)</strong> vem pré-configurada como padrão do sistema.
-            Você pode criar variações customizadas para viveiros de alta densidade ou fases específicas.
+            O sistema calcula a taxa de alimentação entre os pontos da tabela, conforme o peso médio. A tabela de{" "}
+            <strong>Clifford (1992)</strong> já vem como padrão, e você pode criar outras para viveiros de alta densidade
+            ou fases específicas.
           </p>
         </div>
       </div>

@@ -263,9 +263,11 @@ export default function TabelaPrecosCard({ pesoAtualG, onAlterado }: Props) {
         ) : faixaDoPeso ? (
           <div className="flex items-center gap-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
             Peso atual do lote: <strong>{fmtPeso(pesoAtualG)} g</strong>
             {pesoPreco !== pesoAtualG && <> (conta como {fmtPeso(pesoPreco ?? pesoAtualG)} g)</>}. Preço aplicado:{" "}
             <strong>{fmtMoney(precoDaFaixa(faixaDoPeso, pesoPreco ?? pesoAtualG))}/kg</strong>.
+            </span>
           </div>
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2.5">

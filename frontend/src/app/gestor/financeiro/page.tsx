@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import { hojeLocal } from "@/components/ui/data-lancamento";
 import {
@@ -363,27 +364,8 @@ export default function FinanceiroPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* ── Page Header Inspirado na Captura de Gestão Financeira ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Módulo Econômico
-            </span>
-            <span className="h-1 w-1 rounded-full bg-slate-300" />
-            <span className="text-xs font-semibold text-sky-600">
-              Controle de Despesas & Insumos
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Gestão Financeira e Custos
-          </h1>
-          <p className="text-slate-500 text-xs mt-1">
-            Acompanhamento dos custos acumulados do ciclo. A tabela de preços de venda fica no Simulador ΔV.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {selectedCiclo && (
+      <PageHeader titulo="Financeiro" descricao="Custos e resultado de cada ciclo.">
+        {selectedCiclo && (
             <Button
               variant="outline"
               size="sm"
@@ -404,8 +386,7 @@ export default function FinanceiroPage() {
           <Button onClick={() => setShowCustoModal(true)} disabled={ciclos.length === 0} size="sm">
             <Plus className="w-4 h-4" /> Lançar Despesa
           </Button>
-        </div>
-      </div>
+      </PageHeader>
 
       {/* ── KPI Metric Cards (Inspirados em 112858.png + RF-019/RN-014) ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -689,7 +670,7 @@ export default function FinanceiroPage() {
             />
           </div>
 
-          <div className="pt-2 flex justify-end gap-2">
+          <div className="pt-2 flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setShowCustoModal(false)}>
               Cancelar
             </Button>

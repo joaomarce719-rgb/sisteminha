@@ -1,8 +1,8 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import {
-  Scale,
   Loader2,
   AlertTriangle,
   CheckCircle2,
@@ -44,7 +44,8 @@ export default function BiometriaPage() {
         ]);
         setViveiros(vivs);
         setCiclos(cycs);
-        if (cycs.length > 0) setSelectedCiclo(cycs[0].id);
+        const pedido = new URLSearchParams(window.location.search).get("ciclo");
+        if (cycs.length > 0) setSelectedCiclo((cycs.find((c) => c.id === pedido) ?? cycs[0]).id);
       } catch {} finally { setLoading(false); }
     }
     load();
@@ -132,26 +133,8 @@ export default function BiometriaPage() {
 
   return (
     <div className="max-w-xl mx-auto space-y-5 pb-12">
-      {/* ── Top Header Card (Inspirado no Operador Mobile) ── */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#0c1527] to-[#152238] p-6 text-white shadow-xl border border-white/10">
-        <div className="flex items-center justify-between mb-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/20 px-3 py-1 text-xs font-bold text-sky-300 border border-sky-500/30">
-            <span className="h-2 w-2 rounded-full bg-sky-400 animate-pulse" />
-            Zootecnia de Campo
-          </div>
-          <span className="text-xs text-slate-400 font-medium">
-            Amostragem Semanal
-          </span>
-        </div>
-
-        <h1 className="text-2xl font-black tracking-tight flex items-center gap-2.5">
-          <Scale className="h-6 w-6 text-sky-400" />
-          Biometria Amostral
-        </h1>
-        <p className="text-xs text-slate-300 mt-1">
-          Aferição de peso médio, ganho de peso e uniformidade do lote.
-        </p>
-      </div>
+      {/* Cabeçalho */}
+      <PageHeader titulo="Biometria" descricao="Peso médio e uniformidade da amostra." />
 
       {/* ── Seletor de Viveiro ── */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#151d2e]">
@@ -247,39 +230,39 @@ export default function BiometriaPage() {
             <button
               type="button"
               onClick={() => setUniformidadeNivel("alta")}
-              className={`rounded-xl border-2 p-3 text-center transition-all ${
+              className={`min-w-0 rounded-xl border-2 px-1 py-3 sm:p-3 text-center transition-all ${
                 uniformidadeNivel === "alta"
                   ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-bold dark:bg-emerald-950/40 dark:text-emerald-300"
                   : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-400"
               }`}
             >
-              <div className="text-sm font-bold">Uniforme</div>
+              <div className="text-xs sm:text-sm font-bold">Uniforme</div>
               <div className="text-[10px] opacity-80 mt-0.5">&gt; 85%</div>
             </button>
 
             <button
               type="button"
               onClick={() => setUniformidadeNivel("media")}
-              className={`rounded-xl border-2 p-3 text-center transition-all ${
+              className={`min-w-0 rounded-xl border-2 px-1 py-3 sm:p-3 text-center transition-all ${
                 uniformidadeNivel === "media"
                   ? "border-amber-500 bg-amber-50 text-amber-900 font-bold dark:bg-amber-950/40 dark:text-amber-300"
                   : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-400"
               }`}
             >
-              <div className="text-sm font-bold">Média</div>
+              <div className="text-xs sm:text-sm font-bold">Média</div>
               <div className="text-[10px] opacity-80 mt-0.5">65 - 85%</div>
             </button>
 
             <button
               type="button"
               onClick={() => setUniformidadeNivel("baixa")}
-              className={`rounded-xl border-2 p-3 text-center transition-all ${
+              className={`min-w-0 rounded-xl border-2 px-1 py-3 sm:p-3 text-center transition-all ${
                 uniformidadeNivel === "baixa"
                   ? "border-red-500 bg-red-50 text-red-900 font-bold dark:bg-red-950/40 dark:text-red-300"
                   : "border-slate-200 bg-slate-50/50 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-400"
               }`}
             >
-              <div className="text-sm font-bold">Desuniforme</div>
+              <div className="text-xs sm:text-sm font-bold">Desuniforme</div>
               <div className="text-[10px] opacity-80 mt-0.5">&lt; 65%</div>
             </button>
           </div>

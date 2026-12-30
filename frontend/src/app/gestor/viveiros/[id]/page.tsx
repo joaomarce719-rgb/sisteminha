@@ -137,7 +137,7 @@ function BiometriaDialog({
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 items-end gap-3">
           <div>
             <Label htmlFor="quantidade_amostrada">Qtd. Amostrada *</Label>
             <Input
@@ -195,7 +195,7 @@ function BiometriaDialog({
           />
         </div>
 
-        <div className="pt-2 flex gap-3">
+        <div className="pt-2 flex flex-wrap gap-3">
           <Button type="button" variant="outline" onClick={onClose} className="flex-1">
             Cancelar
           </Button>
@@ -354,7 +354,7 @@ function ManejoDialog({
           </div>
         </div>
 
-        <div className="pt-2 flex gap-3">
+        <div className="pt-2 flex flex-wrap gap-3">
           <Button type="button" variant="outline" onClick={onClose} className="flex-1">
             Cancelar
           </Button>
@@ -525,7 +525,7 @@ function EncerrarCicloDialog({
           </p>
         )}
 
-        <div className="pt-2 flex gap-3">
+        <div className="pt-2 flex flex-wrap gap-3">
           <Button type="button" variant="outline" onClick={onClose} className="flex-1">
             Cancelar
           </Button>
@@ -737,7 +737,7 @@ export default function ViveiroDetalhePage() {
         </div>
 
         {/* Botões de Ação */}
-        <div className="flex flex-wrap gap-2 pt-2 sm:pt-0">
+        <div className="grid grid-cols-2 gap-2 pt-2 sm:flex sm:flex-wrap sm:pt-0 max-sm:[&>button]:px-2 max-sm:[&_svg]:shrink-0 max-sm:[&>button:last-child:nth-child(odd)]:col-span-2">
           {!cicloAtivo ? (
             !cicloPlanejado && (
               <Button

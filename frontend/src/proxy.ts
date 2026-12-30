@@ -17,7 +17,7 @@ const AREAS: Record<string, string[]> = {
 
 const INICIO_POR_PAPEL: Record<string, string> = {
   GESTOR: "/gestor/dashboard",
-  CAMPO: "/campo/manejo",
+  CAMPO: "/campo/hoje",
   VIGIA: "/vigia/ronda",
 };
 

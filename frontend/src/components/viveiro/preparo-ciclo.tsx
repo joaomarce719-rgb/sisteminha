@@ -904,7 +904,7 @@ function CustoPreparoDialog({
             className="mt-1"
           />
         </div>
-        <div className="pt-2 flex justify-end gap-2">
+        <div className="pt-2 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>

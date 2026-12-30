@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -309,20 +310,7 @@ export default function ViveirosPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ocean-600 mb-1">
-            <Shell className="w-4 h-4" />
-            Infraestrutura de Fazenda
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Viveiros & Lotes Produtivos
-          </h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            Gerenciamento de lâminas d&apos;água, ciclo ativo de cultivo e status operacional
-          </p>
-        </div>
-
+      <PageHeader titulo="Viveiros" descricao="Seus viveiros e o ciclo de cada um.">
         <Button
           onClick={() => setModalOpen(true)}
           className="bg-ocean-600 hover:bg-ocean-700 text-white font-semibold shadow-md shadow-ocean-600/20"
@@ -330,7 +318,7 @@ export default function ViveirosPage() {
           <Plus className="w-4 h-4 mr-2" />
           Novo Viveiro
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Stats Cards (Inspirado no Padrão de Métricas da Pasta de Inspiração) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

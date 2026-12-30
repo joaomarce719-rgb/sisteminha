@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import { Loader2, Package, Pencil, Plus, Receipt, Trash2 } from "lucide-react";
 import { insumosApi } from "@/lib/api";
@@ -197,18 +198,11 @@ export default function InsumosPage() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Módulo Econômico</span>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Insumos e Compras</h1>
-          <p className="text-slate-500 text-xs mt-1">
-            O preço médio de cada insumo é ponderado pelas compras: cada uso no ciclo vira custo por esse preço.
-          </p>
-        </div>
+      <PageHeader titulo="Insumos" descricao="Cada uso no ciclo vira custo pelo preço médio das compras.">
         <Button onClick={abrirNovoInsumo} size="sm">
           <Plus className="w-4 h-4" /> Novo insumo
         </Button>
-      </div>
+      </PageHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-6 items-start">
         {/* ── Lista de insumos ── */}
@@ -276,10 +270,10 @@ export default function InsumosPage() {
         {/* ── Compras do insumo selecionado ── */}
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-base flex items-center gap-2 min-w-0">
                 <Receipt className="w-4 h-4 text-sky-600 shrink-0" />
-                <span className="truncate">{selecionado ? `Compras de ${selecionado.nome}` : "Compras"}</span>
+                <span className="leading-snug">{selecionado ? `Compras de ${selecionado.nome}` : "Compras"}</span>
               </CardTitle>
               {selecionado && (
                 <Button size="sm" onClick={() => abrirCompra(null)}>
@@ -403,7 +397,7 @@ export default function InsumosPage() {
               </select>
             </div>
           </div>
-          <div className="pt-2 flex justify-end gap-2">
+          <div className="pt-2 flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setInsumoAberto(false)}>
               Cancelar
             </Button>
@@ -484,7 +478,7 @@ export default function InsumosPage() {
               className="mt-1"
             />
           </div>
-          <div className="pt-2 flex justify-end gap-2">
+          <div className="pt-2 flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setCompraAberta(false)}>
               Cancelar
             </Button>

@@ -1,24 +1,25 @@
 "use client";
 
+import { NavegacaoInferior } from "@/components/operador/navegacao-inferior";
 import { carregarFusoDaFazenda } from "@/components/ui/data-lancamento";
 import { useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { Shell, LogOut, Utensils, Scale, Package, Sprout } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Shell, LogOut, Utensils, Scale, Package, Sprout, House } from "lucide-react";
 import Link from "next/link";
 import { clearToken } from "@/lib/api";
 import { useSessao } from "@/lib/sessao";
 import { toast } from "@/components/ui/toast";
 
 const NAV_ITEMS = [
-  { href: "/campo/manejo", label: "Manejo Alimentar", icon: Utensils },
-  { href: "/campo/biometria", label: "Biometria de Campo", icon: Scale },
+  { href: "/campo/hoje", label: "Hoje", icon: House },
+  { href: "/campo/manejo", label: "Ração", icon: Utensils },
+  { href: "/campo/biometria", label: "Biometria", icon: Scale },
   { href: "/campo/insumos", label: "Insumos", icon: Package },
   { href: "/campo/preparo", label: "Preparo", icon: Sprout },
 ];
 
 export default function CampoLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
   const { montado, user: sessao } = useSessao();
   const user = sessao?.role === "CAMPO" || sessao?.role === "GESTOR" ? sessao : null;
 
@@ -56,7 +57,7 @@ export default function CampoLayout({ children }: { children: React.ReactNode })
 
           <div className="flex items-center gap-3">
             {user.role === "GESTOR" && (
-              <Link href="/gestor/dashboard" className="text-xs font-semibold text-emerald-300 hover:text-white">
+              <Link href="/gestor/dashboard" className="text-right text-xs font-semibold text-emerald-300 hover:text-white">
                 Painel do gestor
               </Link>
             )}
@@ -74,32 +75,14 @@ export default function CampoLayout({ children }: { children: React.ReactNode })
           </div>
         </div>
 
-        {/* Abas de Navegação Inferiores da Barra */}
-        <nav className="flex border-t border-slate-800 bg-[#0c1427]/80 backdrop-blur-sm">
-          {NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-bold transition-all border-b-2 ${
-                  isActive
-                    ? "border-emerald-400 text-emerald-300 bg-white/5"
-                    : "border-transparent text-slate-400 hover:text-white"
-                }`}
-              >
-                <item.icon className="w-4 h-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
       </header>
 
       {/* Conteúdo Central */}
-      <main className="flex-1 p-4 max-w-2xl mx-auto w-full">
+      <main className="flex-1 p-4 pb-28 max-w-2xl mx-auto w-full">
         {children}
       </main>
+
+      <NavegacaoInferior itens={NAV_ITEMS} corAtiva="border-emerald-400 text-emerald-300" />
     </div>
   );
 }

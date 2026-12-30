@@ -65,7 +65,7 @@ function ToasterOverlay({
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+    <div className="fixed inset-x-3 top-3 sm:left-auto sm:right-5 sm:top-5 sm:w-full sm:max-w-sm z-[9999] flex flex-col gap-2.5 pointer-events-none">
       {toasts.map((t) => {
         const isSuccess = t.type === "success";
         const isError = t.type === "error";

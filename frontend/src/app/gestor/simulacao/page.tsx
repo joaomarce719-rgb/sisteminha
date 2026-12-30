@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import {
   TrendingUp,
@@ -149,25 +150,7 @@ export default function SimulacaoPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* ── Page Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Motor de Decisão Preditivo
-            </span>
-            <span className="h-1 w-1 rounded-full bg-slate-300" />
-            <span className="text-xs font-semibold text-emerald-600">
-              Algoritmo Bioeconômico ΔV
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Simulador de Ponto Ótimo de Despesca
-          </h1>
-          <p className="text-slate-500 text-xs mt-1">
-            Modela ganho de biomassa diária vs. custos incrementais de ração e energia para maximizar o lucro líquido.
-          </p>
-        </div>
-      </div>
+      <PageHeader titulo="Simulador de despesca" descricao="Compara despescar hoje com esperar mais alguns dias." />
 
       {ciclos.length === 0 ? (
         <Card className="p-10 text-center">
